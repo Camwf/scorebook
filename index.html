@@ -253,4 +253,950 @@
         <button onclick="promptExtra('lb')" class="bg-carlson-gray2 text-white font-black py-3 rounded shadow-3d text-sm">LB</button>
       </div>
       
-      <div class="grid grid-
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="addBeerLBW()" class="bg-carlson-mustard text-carlson-charcoal font-black py-4 rounded shadow-3d uppercase text-sm flex flex-col items-center leading-tight">LBW<span class="text-xs font-bold">🍺</span></button>
+        <button onclick="triggerWicketModal('retired')" class="bg-carlson-gray2 text-white font-black py-4 rounded shadow-3d uppercase text-sm">Retire 🏃</button>
+        <button onclick="triggerWicketModal('bowled')" class="bg-carlson-red text-white font-black py-4 rounded shadow-3d uppercase text-sm">Wicket ☝️</button>
+      </div>
+    </div>
+
+    <!-- 4. TEAMS & ROSTERS SECTION -->
+    <div class="bg-white rounded-xl p-4 shadow-3d relative" data-id="teams">
+      <div class="drag-handle absolute top-2 right-2 text-carlson-gray2 p-2 umpire-only">⋮⋮</div>
+      <h3 class="font-black text-carlson-charcoal mb-3 uppercase tracking-wide border-b-2 border-carlson-charcoal inline-block">Team Rosters</h3>
+      
+      <div class="grid grid-cols-2 gap-4 mb-4">
+        <div>
+          <div class="font-bold text-sm text-carlson-mustard bg-carlson-charcoal px-2 py-1 rounded-t">🏏 Batting</div>
+          <div id="batting-roster-list" class="text-sm border-x border-b border-carlson-gray2 p-2 h-32 overflow-y-auto bg-carlson-beige rounded-b flex flex-col gap-1"></div>
+          <button onclick="promptAddPlayer('bat')" class="mt-2 text-sm font-bold text-carlson-charcoal underline uppercase umpire-only">+ Add Batter</button>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-white bg-carlson-maroon px-2 py-1 rounded-t">🔴 Bowling</div>
+          <div id="bowling-roster-list" class="text-sm border-x border-b border-carlson-gray2 p-2 h-32 overflow-y-auto bg-carlson-beige rounded-b flex flex-col gap-1"></div>
+          <button onclick="promptAddPlayer('bowl')" class="mt-2 text-sm font-bold text-carlson-maroon underline uppercase umpire-only">+ Add Bowler</button>
+        </div>
+      </div>
+      
+      <div class="grid grid-cols-2 gap-2 umpire-only">
+        <button id="btn-end-innings" onclick="promptEndInnings()" class="bg-carlson-charcoal text-carlson-mustard font-black py-4 rounded shadow-3d uppercase tracking-wider text-sm border border-carlson-charcoal">End Innings</button>
+        <button onclick="promptArchiveGame()" class="bg-carlson-gray2 text-white font-black py-4 rounded shadow-3d uppercase tracking-wider text-sm border border-carlson-charcoal">End Game</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================================== -->
+  <!-- MODAL OVERLAYS -->
+  <!-- ============================================== -->
+  
+  <div id="modal-rules" class="fixed inset-0 bg-black bg-opacity-70 hidden z-[60] flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-carlson-beige rounded-xl p-6 w-full max-w-sm shadow-3d border-2 border-carlson-charcoal relative">
+      <button onclick="closeModal('modal-rules')" class="absolute top-3 right-3 text-carlson-maroon font-black text-xl w-8 h-8 rounded border-2 border-carlson-maroon flex items-center justify-center bg-white shadow-3d pb-1">X</button>
+      <h2 class="font-black text-carlson-charcoal text-xl mb-4 uppercase tracking-wide border-b-2 border-carlson-charcoal inline-block">How It Works</h2>
+      <div class="flex flex-col gap-3 text-sm font-bold text-carlson-charcoal">
+        <p><strong>🍺 LBW Rule:</strong> Batter stays in but must skull a beer. It costs the team 1 ball, but no wicket or runs. Bowler gets no wicket credit.</p>
+        <p><strong>🦆 Duck:</strong> Batter is dismissed for 0 runs.</p>
+        <p><strong>🦆 Golden:</strong> Batter is dismissed for 0 on the very first ball they face.</p>
+        <p><strong>🔥 Milestones:</strong> Triggers when a batter hits 25, 50, or 100 runs.</p>
+        <p><strong>Partnership:</strong> Shows total runs and balls faced by the current pair at the crease. Extras count.</p>
+        <p><strong>👁️ Spectate Mode:</strong> Read-only view so mates on the boundary can't accidentally change the score. Tap the top badge to switch.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-modal" class="fixed inset-0 bg-black bg-opacity-70 hidden z-[60] flex items-center justify-center p-4 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-carlson-beige rounded-xl p-6 w-full max-w-sm shadow-3d border-2 border-carlson-charcoal relative my-auto">
+      <button onclick="closeModal('settings-modal')" class="absolute top-3 right-3 text-carlson-maroon font-black text-xl w-8 h-8 rounded border-2 border-carlson-maroon flex items-center justify-center bg-white shadow-3d pb-1">X</button>
+      <h2 class="font-black text-carlson-charcoal text-xl mb-4 uppercase tracking-wide border-b-2 border-carlson-charcoal inline-block">Settings</h2>
+      <div class="flex flex-col gap-3">
+        
+        <div class="bg-white p-3 rounded border border-carlson-gray2 shadow-sm flex flex-col gap-3">
+          <h4 class="font-black text-carlson-maroon text-xs uppercase tracking-wider mb-1">Match Rules</h4>
+          
+          <div class="flex justify-between items-center">
+            <label class="font-bold text-sm text-carlson-charcoal w-3/4">Wides & no-balls are re-bowled<span class="text-xs font-normal text-carlson-gray2 block">(Off = extras count as ball in over)</span></label>
+            <input type="checkbox" id="setting-rebowl" class="w-6 h-6 border-2 border-carlson-charcoal" onchange="updateSettings()" checked>
+          </div>
+          <hr class="border-carlson-gray2 my-1">
+          <div class="flex justify-between items-center">
+            <label class="font-bold text-sm text-carlson-charcoal w-2/3">Max Overs per Innings:</label>
+            <input type="number" id="setting-max-overs" class="w-1/3 bg-carlson-beige text-carlson-charcoal font-bold p-1 rounded border border-carlson-gray2 text-center" onchange="updateSettings()">
+          </div>
+          <div class="flex justify-between items-center">
+            <label class="font-bold text-sm text-carlson-charcoal w-2/3">Retire Batter After X Balls <span class="text-xs font-normal text-carlson-gray2 block">(0 = unlimited)</span></label>
+            <input type="number" id="setting-max-balls" class="w-1/3 bg-carlson-beige text-carlson-charcoal font-bold p-1 rounded border border-carlson-gray2 text-center" onchange="updateSettings()">
+          </div>
+        </div>
+
+        <button onclick="openPlayerCardsModal()" class="bg-white text-carlson-charcoal font-bold py-3 rounded shadow-sm border-2 border-carlson-gray2 text-sm uppercase">🃏 Manage Player Cards</button>
+        <button onclick="openMergeModal()" class="bg-white text-carlson-charcoal font-bold py-3 rounded shadow-sm border-2 border-carlson-gray2 text-sm uppercase">🔀 Merge Duplicate Players</button>
+        <button onclick="promptWipeAllStats()" class="bg-white text-carlson-red font-black py-3 rounded shadow-sm border-2 border-carlson-red text-sm uppercase">🗑️ Wipe All Stats to 0</button>
+
+        <button onclick="closeModal('settings-modal')" class="w-full bg-carlson-charcoal text-carlson-mustard font-black py-4 rounded shadow-3d uppercase tracking-wider text-sm mt-1">Save & Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLAYER CARDS DIRECTORY MODAL -->
+  <div id="modal-player-cards" class="fixed inset-0 bg-black bg-opacity-70 hidden z-[70] flex items-center justify-center p-4 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-carlson-beige rounded-xl p-6 w-full max-w-sm shadow-3d border-2 border-carlson-charcoal relative flex flex-col max-h-[90vh]">
+      <button onclick="closeModal('modal-player-cards')" class="absolute top-3 right-3 text-carlson-gray2 font-black text-xl w-8 h-8 rounded border-2 border-carlson-gray2 flex items-center justify-center bg-white shadow-3d pb-1">X</button>
+      <h2 class="font-black text-carlson-charcoal text-xl mb-1 uppercase tracking-wide border-b-2 border-carlson-charcoal inline-block shrink-0 w-max">Player Cards</h2>
+      <p class="text-xs font-bold text-carlson-gray2 mb-3">Add players here before game day. Tap any card to view their stats.</p>
+      
+      <div class="flex gap-2 mb-3 shrink-0">
+        <input type="text" id="new-player-card-input" class="flex-1 p-2 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal text-sm" placeholder="Add new player name...">
+        <button onclick="addNewPlayerCardFromDirectory()" class="bg-carlson-charcoal text-carlson-mustard font-black px-4 py-2 rounded shadow-3d text-sm uppercase shrink-0">+ Add</button>
+      </div>
+
+      <div id="player-cards-list" class="flex flex-col gap-2 overflow-y-auto pr-1">
+      </div>
+    </div>
+  </div>
+
+  <!-- MERGE DUPLICATE PLAYERS MODAL -->
+  <div id="modal-merge-players" class="fixed inset-0 bg-black bg-opacity-70 hidden z-[75] flex items-center justify-center p-4 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-carlson-beige rounded-xl p-6 w-full max-w-sm shadow-3d border-2 border-carlson-charcoal relative flex flex-col gap-3">
+      <button onclick="closeModal('modal-merge-players')" class="absolute top-3 right-3 text-carlson-gray2 font-black text-xl w-8 h-8 rounded border-2 border-carlson-gray2 flex items-center justify-center bg-white shadow-3d pb-1">X</button>
+      <h2 class="font-black text-carlson-maroon text-xl uppercase tracking-wide border-b-2 border-carlson-maroon inline-block w-max">Merge Players</h2>
+      <p class="text-xs font-bold text-carlson-gray2">Combine a typo or nickname into a player's main card across all past matches and career stats.</p>
+      <div>
+        <label class="font-bold text-xs text-carlson-charcoal uppercase block mb-1">Old / Typo Name (will be merged)</label>
+        <select id="merge-from-select" class="w-full p-2 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal"></select>
+      </div>
+      <div>
+        <label class="font-bold text-xs text-carlson-charcoal uppercase block mb-1">Keep This Name</label>
+        <select id="merge-to-select" class="w-full p-2 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal"></select>
+      </div>
+      <button onclick="executeMergePlayers()" class="w-full bg-carlson-maroon text-white font-black py-3 rounded shadow-3d uppercase text-sm mt-2">Merge Stats & History</button>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD MODAL -->
+  <div id="modal-leaderboard" class="fixed inset-0 bg-black bg-opacity-70 hidden z-[70] flex items-center justify-center p-4 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-carlson-beige rounded-xl p-6 w-full max-w-sm shadow-3d border-2 border-carlson-charcoal relative flex flex-col max-h-[90vh]">
+      <button onclick="closeModal('modal-leaderboard')" class="absolute top-3 right-3 text-carlson-gray2 font-black text-xl w-8 h-8 rounded border-2 border-carlson-gray2 flex items-center justify-center bg-white shadow-3d pb-1">X</button>
+      <h2 class="font-black text-carlson-charcoal text-xl mb-1 uppercase tracking-wide border-b-2 border-carlson-charcoal inline-block shrink-0 w-max">Career Stats</h2>
+      <p class="text-xs font-bold text-carlson-gray2 mb-3">Tap any player to view their full player card.</p>
+      
+      <select id="leaderboard-metric" class="w-full p-2 mb-4 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal shrink-0" onchange="renderLeaderboard(this.value)">
+          <option value="runs">Runs</option>
+          <option value="batAvg">Batting Average</option>
+          <option value="wickets">Wickets</option>
+          <option value="econ">Bowling Economy (Best)</option>
+          <option value="sixes">Sixes</option>
+          <option value="beers">LBW Beers 🍺</option>
+          <option value="ducks">Ducks 🦆</option>
+      </select>
+      
+      <div id="leaderboard-list" class="flex flex-col gap-2 overflow-y-auto mb-3">
+      </div>
+
+      <button onclick="promptWipeAllStats()" class="w-full bg-white text-carlson-red font-bold py-2 rounded border-2 border-carlson-red text-xs uppercase shrink-0">🗑️ Wipe All Stats to 0</button>
+    </div>
+  </div>
+
+  <!-- PLAYER PROFILE CARD MODAL -->
+  <div id="modal-player-profile" class="fixed inset-0 bg-black bg-opacity-75 hidden z-[85] flex items-center justify-center p-4 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-carlson-beige rounded-xl w-full max-w-sm shadow-3d border-2 border-carlson-charcoal flex flex-col max-h-[88vh]">
+      <div class="p-4 border-b-2 border-carlson-gray2 flex justify-between items-center bg-white rounded-t-xl shrink-0">
+        <h2 id="profile-player-name" class="font-black text-carlson-maroon text-xl uppercase tracking-wide m-0 truncate pr-2">Player</h2>
+        <button onclick="closeModal('modal-player-profile')" class="text-carlson-charcoal font-black text-xl w-8 h-8 rounded border-2 border-carlson-charcoal flex items-center justify-center bg-carlson-beige pb-1 shrink-0">X</button>
+      </div>
+      <div id="profile-content" class="p-4 overflow-y-auto text-carlson-charcoal bg-white rounded-b-xl flex flex-col gap-4"></div>
+    </div>
+  </div>
+
+  <!-- INITIAL SETUP MODAL (ASSIGN PLAYERS -> TOSS -> OPENERS) -->
+  <div id="modal-setup" class="fixed inset-0 bg-black bg-opacity-70 z-[70] flex items-center justify-center p-4 backdrop-blur-sm hidden overflow-y-auto">
+    <div class="bg-carlson-beige rounded-xl p-5 w-full max-w-sm shadow-3d border-2 border-carlson-charcoal flex flex-col gap-3 my-auto max-h-[92vh] overflow-y-auto relative">
+      <button onclick="closeModal('modal-setup')" class="absolute top-3 right-3 text-carlson-gray2 font-black text-xl w-8 h-8 rounded border-2 border-carlson-gray2 flex items-center justify-center bg-white shadow-3d pb-1">X</button>
+      
+      <h2 class="font-black text-carlson-charcoal text-xl uppercase tracking-wide border-b-2 border-carlson-charcoal inline-block w-max mb-1 shrink-0">Match Setup</h2>
+      
+      <!-- 1. TEAM NAMES -->
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+           <label class="font-bold text-xs text-carlson-maroon uppercase block mb-1">Team 1 (T1)</label>
+           <input type="text" id="setup-t1" class="w-full p-2 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal text-sm" placeholder="e.g. Dodgers" oninput="onSetupTeamNameChange()">
+        </div>
+        <div>
+           <label class="font-bold text-xs text-carlson-maroon uppercase block mb-1">Team 2 (T2)</label>
+           <input type="text" id="setup-t2" class="w-full p-2 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal text-sm" placeholder="e.g. Warriors" oninput="onSetupTeamNameChange()">
+        </div>
+      </div>
+
+      <!-- 2. ASSIGN PLAYERS TO TEAMS -->
+      <div class="bg-white p-3 rounded-lg border-2 border-carlson-gray2 flex flex-col gap-2">
+        <div class="flex justify-between items-center">
+          <label class="font-black text-xs text-carlson-charcoal uppercase">1. Assign Players to Teams</label>
+          <span id="setup-squad-counts" class="text-xs font-bold text-carlson-maroon">T1: 0 | T2: 0</span>
+        </div>
+        <div class="flex gap-1.5">
+          <input type="text" id="setup-new-player-input" class="flex-1 p-1.5 border-2 border-carlson-gray2 rounded font-bold bg-carlson-beige text-carlson-charcoal text-xs" placeholder="Add new player card...">
+          <button type="button" onclick="addNewPlayerInSetup()" class="bg-carlson-charcoal text-carlson-mustard font-black px-3 py-1.5 rounded text-xs uppercase shrink-0">+ Add</button>
+        </div>
+        <div id="setup-player-assign-list" class="max-h-40 overflow-y-auto flex flex-col gap-1.5 pr-1"></div>
+        <button type="button" onclick="saveMatchDraft()" class="w-full bg-carlson-beige border-2 border-carlson-charcoal text-carlson-charcoal font-black py-2 rounded text-xs uppercase">💾 Save Roster Draft for Match Day</button>
+      </div>
+
+      <!-- 3. MATCH LIMITS -->
+      <div class="flex gap-2">
+         <div class="flex-1">
+           <label class="font-bold text-xs text-carlson-charcoal uppercase block mb-1">Max Overs</label>
+           <input type="number" id="setup-max-overs" class="w-full p-2 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal text-sm" placeholder="No limit">
+         </div>
+         <div class="flex-1">
+           <label class="font-bold text-xs text-carlson-charcoal uppercase block mb-1">Retire Balls</label>
+           <input type="number" id="setup-max-balls" class="w-full p-2 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal text-sm" placeholder="No limit">
+         </div>
+      </div>
+      
+      <div class="flex justify-between items-center p-2 bg-white rounded border border-carlson-gray2">
+        <label class="font-bold text-xs text-carlson-charcoal w-3/4">Wides & no-balls are re-bowled<span class="font-normal text-carlson-gray2 block">(Off = extras count as ball in over)</span></label>
+        <input type="checkbox" id="setup-rebowl" class="w-5 h-5 border-2 border-carlson-charcoal" checked>
+      </div>
+
+      <!-- 4. COIN TOSS -->
+      <div>
+         <label class="font-bold text-xs text-carlson-charcoal uppercase">2. Who is batting first?</label>
+         <div class="flex gap-2 mt-1">
+           <button type="button" id="setup-btn-1" onclick="selectSetupBatting(1)" class="flex-1 bg-carlson-mustard text-carlson-charcoal font-black py-2.5 rounded border-2 border-carlson-charcoal shadow-sm truncate px-1 text-sm">Team 1</button>
+           <button type="button" id="setup-btn-2" onclick="selectSetupBatting(2)" class="flex-1 bg-white text-carlson-charcoal font-bold py-2.5 rounded border-2 border-transparent shadow-sm truncate px-1 text-sm opacity-60">Team 2</button>
+         </div>
+      </div>
+
+      <!-- 5. TEAM-FILTERED OPENERS -->
+      <div class="bg-white p-3 rounded-lg border-2 border-carlson-gray2 flex flex-col gap-2">
+         <label class="font-black text-xs text-carlson-charcoal uppercase">3. Pick Openers (Team-Locked)</label>
+         <div>
+            <label class="font-bold text-xs text-carlson-mustard bg-carlson-charcoal px-2 py-0.5 rounded uppercase">Opening Batter 1</label>
+            <select id="setup-b1-select" class="w-full p-2 mt-1 border-2 border-carlson-gray2 rounded font-bold bg-carlson-beige text-carlson-charcoal text-sm"></select>
+         </div>
+         <div>
+            <label class="font-bold text-xs text-carlson-mustard bg-carlson-charcoal px-2 py-0.5 rounded uppercase">Opening Batter 2</label>
+            <select id="setup-b2-select" class="w-full p-2 mt-1 border-2 border-carlson-gray2 rounded font-bold bg-carlson-beige text-carlson-charcoal text-sm"></select>
+         </div>
+         <div>
+            <label class="font-bold text-xs text-white bg-carlson-maroon px-2 py-0.5 rounded uppercase">Opening Bowler</label>
+            <select id="setup-bw-select" class="w-full p-2 mt-1 border-2 border-carlson-gray2 rounded font-bold bg-carlson-beige text-carlson-charcoal text-sm"></select>
+         </div>
+      </div>
+
+      <button onclick="confirmSetup()" class="w-full bg-carlson-charcoal text-carlson-mustard font-black py-4 rounded shadow-3d uppercase text-sm">Start Match</button>
+    </div>
+  </div>
+
+  <!-- END INNINGS MODAL (TEAM-LOCKED) -->
+  <div id="modal-end-innings" class="fixed inset-0 bg-black bg-opacity-70 z-[80] flex items-center justify-center p-4 backdrop-blur-sm hidden overflow-y-auto">
+    <div class="bg-carlson-beige rounded-xl p-6 w-full max-w-sm shadow-3d border-2 border-carlson-charcoal flex flex-col gap-3 my-auto max-h-[90vh] overflow-y-auto">
+      <h2 id="end-innings-modal-title" class="font-black text-carlson-maroon text-xl uppercase tracking-wide border-b-2 border-carlson-maroon inline-block w-max mb-1">Next Innings Setup</h2>
+      
+      <div>
+         <label class="font-bold text-xs text-carlson-mustard bg-carlson-charcoal px-2 py-0.5 rounded uppercase">Opening Batter 1</label>
+         <select id="innings-b1-select" class="w-full p-2 mt-1 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal"></select>
+      </div>
+
+      <div>
+         <label class="font-bold text-xs text-carlson-mustard bg-carlson-charcoal px-2 py-0.5 rounded uppercase">Opening Batter 2</label>
+         <select id="innings-b2-select" class="w-full p-2 mt-1 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal"></select>
+      </div>
+
+      <div>
+         <label class="font-bold text-xs text-white bg-carlson-maroon px-2 py-0.5 rounded uppercase">Opening Bowler</label>
+         <select id="innings-bw-select" class="w-full p-2 mt-1 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal"></select>
+      </div>
+
+      <div class="flex flex-col gap-2 mt-2">
+         <button onclick="confirmEndInnings()" class="w-full bg-carlson-charcoal text-carlson-mustard font-black py-4 rounded shadow-3d uppercase text-sm">Start Innings</button>
+         <button onclick="closeModal('modal-end-innings')" class="w-full bg-carlson-gray2 text-white font-bold py-2 rounded shadow-3d uppercase text-sm">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WICKET MODAL (TEAM-LOCKED) -->
+  <div id="modal-wicket" class="fixed inset-0 bg-black bg-opacity-70 z-[80] flex items-center justify-center p-4 backdrop-blur-sm hidden overflow-y-auto">
+    <div class="bg-carlson-beige rounded-xl p-6 w-full max-w-sm shadow-3d border-2 border-carlson-charcoal flex flex-col gap-4 my-auto">
+      <h2 id="modal-wicket-title" class="font-black text-carlson-red text-xl uppercase tracking-wide border-b-2 border-carlson-red inline-block w-max">Wicket / Retire</h2>
+      
+      <div>
+         <label class="font-bold text-xs text-carlson-charcoal uppercase block mb-1">Dismissal Type</label>
+         <select id="wicket-type" class="w-full p-2 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal" onchange="handleWicketTypeChange()">
+            <option value="bowled">Bowled</option>
+            <option value="caught">Caught</option>
+            <option value="run_out">Run Out</option>
+            <option value="stumped">Stumped</option>
+            <option value="hit_wicket">Hit Wicket</option>
+            <option value="retired">Retired</option>
+         </select>
+      </div>
+
+      <div id="wicket-runout-group" class="hidden flex-col gap-2 p-3 border-2 border-carlson-mustard rounded bg-white">
+          <label class="font-bold text-xs text-carlson-maroon">Who is out?</label>
+          <select id="wicket-who-out" class="w-full p-2 border-2 border-carlson-gray2 rounded font-bold bg-carlson-beige text-carlson-charcoal"></select>
+          <label class="font-bold text-xs text-carlson-maroon">Runs Completed</label>
+          <input type="number" id="wicket-runs" value="0" class="w-full p-2 border-2 border-carlson-gray2 rounded font-bold bg-carlson-beige text-carlson-charcoal">
+          <label class="font-bold text-xs text-carlson-maroon">Delivery</label>
+          <select id="wicket-delivery" class="w-full p-2 border-2 border-carlson-gray2 rounded font-bold bg-carlson-beige text-carlson-charcoal">
+              <option value="legal">Legal Ball</option>
+              <option value="nb">No Ball</option>
+              <option value="wd">Wide</option>
+          </select>
+      </div>
+
+      <div>
+         <label class="font-bold text-xs text-carlson-mustard bg-carlson-charcoal px-2 py-0.5 rounded uppercase mt-1 inline-block">Next Batter (Batting Team)</label>
+         <select id="wicket-next-select" class="w-full p-2 mt-1 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal mb-2" onchange="document.getElementById('wicket-next-input').value=''"></select>
+         <div class="text-center font-bold text-xs text-carlson-gray2 mb-2">- OR ADD LATECOMER -</div>
+         <input type="text" id="wicket-next-input" class="w-full p-2 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal" placeholder="Type new batter name..." oninput="document.getElementById('wicket-next-select').value=''">
+      </div>
+      
+      <div class="flex flex-col gap-2 mt-2">
+         <button onclick="confirmWicket()" id="btn-confirm-wicket" class="w-full bg-carlson-red text-white font-black py-4 rounded shadow-3d uppercase text-sm">Confirm</button>
+         <button onclick="promptEndInningsFromModal('modal-wicket')" class="w-full bg-carlson-gray2 text-white font-bold py-2 rounded shadow-3d uppercase text-sm">End Innings Here</button>
+         <button onclick="closeModal('modal-wicket')" class="w-full bg-white border-2 border-carlson-gray2 text-carlson-charcoal font-bold py-2 rounded shadow-sm uppercase text-sm mt-1">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OVER MODAL (TEAM-LOCKED) -->
+  <div id="modal-over" class="fixed inset-0 bg-black bg-opacity-70 z-[80] flex items-center justify-center p-4 backdrop-blur-sm hidden overflow-y-auto">
+    <div class="bg-carlson-beige rounded-xl p-6 w-full max-w-sm shadow-3d border-2 border-carlson-charcoal flex flex-col gap-4 my-auto">
+      <h2 class="font-black text-carlson-maroon text-xl uppercase tracking-wide border-b-2 border-carlson-maroon inline-block w-max">End of Over</h2>
+      <div>
+         <label class="font-bold text-xs text-white bg-carlson-maroon px-2 py-0.5 rounded uppercase">Next Bowler (Bowling Team)</label>
+         <select id="over-next-select" class="w-full p-2 mt-2 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal mb-2" onchange="document.getElementById('over-next-input').value=''"></select>
+         <div class="text-center font-bold text-xs text-carlson-gray2 mb-2">- OR ADD LATECOMER -</div>
+         <input type="text" id="over-next-input" class="w-full p-2 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal" placeholder="Type new bowler name..." oninput="document.getElementById('over-next-select').value=''">
+      </div>
+      
+      <div class="flex flex-col gap-2 mt-2">
+         <button onclick="confirmOver()" class="w-full bg-carlson-charcoal text-carlson-mustard font-black py-4 rounded shadow-3d uppercase text-sm">Start Next Over</button>
+         <button onclick="promptEndInningsFromModal('modal-over')" class="w-full bg-carlson-gray2 text-white font-bold py-2 rounded shadow-3d uppercase text-sm">End Innings Here</button>
+         <button onclick="closeModal('modal-over')" class="w-full bg-white border-2 border-carlson-gray2 text-carlson-charcoal font-bold py-2 rounded shadow-sm uppercase text-sm mt-1">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DUPLICATE PLAYER WARNING MODAL -->
+  <div id="modal-duplicate" class="fixed inset-0 bg-black bg-opacity-75 z-[105] flex items-center justify-center p-4 backdrop-blur-sm hidden">
+    <div class="bg-carlson-beige rounded-xl p-6 w-full max-w-sm shadow-3d border-2 border-carlson-charcoal text-center">
+      <h3 class="font-black text-carlson-maroon text-lg uppercase mb-2">Player Already Exists</h3>
+      <p id="duplicate-message" class="font-bold text-sm text-carlson-charcoal mb-5 leading-snug"></p>
+      <div class="flex flex-col gap-2">
+         <button id="btn-duplicate-use" onclick="executeDuplicateUse()" class="w-full bg-carlson-charcoal text-carlson-mustard font-black py-3 rounded shadow-3d uppercase text-sm">Use Existing Player</button>
+         <button onclick="executeDuplicateNew()" class="w-full bg-white text-carlson-charcoal font-black py-3 rounded shadow-sm border-2 border-carlson-gray2 uppercase text-sm">Enter a New Name</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GENERIC INPUT MODAL -->
+  <div id="modal-input" class="fixed inset-0 bg-black bg-opacity-70 z-[90] flex items-center justify-center p-4 backdrop-blur-sm hidden">
+    <div class="bg-carlson-beige rounded-xl p-6 w-full max-w-sm shadow-3d border-2 border-carlson-charcoal">
+      <h2 id="input-modal-title" class="font-black text-carlson-charcoal text-xl uppercase tracking-wide border-b-2 border-carlson-charcoal inline-block w-max mb-4">Input</h2>
+      <div id="input-modal-fields" class="flex flex-col gap-3 mb-4"></div>
+      <div class="flex gap-2">
+         <button onclick="closeModal('modal-input')" class="flex-1 bg-white text-carlson-charcoal font-black py-3 rounded shadow-sm border-2 border-carlson-gray2 text-sm">CANCEL</button>
+         <button onclick="executeInputModal()" class="flex-1 bg-carlson-charcoal text-carlson-mustard font-black py-3 rounded shadow-3d uppercase text-sm">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GENERIC CONFIRM MODAL -->
+  <div id="modal-confirm" class="fixed inset-0 bg-black bg-opacity-70 z-[100] flex items-center justify-center p-4 backdrop-blur-sm hidden">
+    <div class="bg-carlson-beige rounded-xl p-6 w-full max-w-sm shadow-3d border-2 border-carlson-charcoal text-center">
+      <p id="confirm-message" class="font-bold text-lg text-carlson-charcoal mb-6 leading-tight"></p>
+      <div class="flex gap-2">
+         <button onclick="closeModal('modal-confirm')" class="flex-1 bg-white text-carlson-charcoal font-black py-3 rounded shadow-sm border-2 border-carlson-gray2 text-sm">Cancel</button>
+         <button onclick="executeConfirmModal()" class="flex-1 bg-carlson-red text-white font-black py-3 rounded shadow-3d uppercase text-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCORECARD MODAL -->
+  <div id="modal-scorecard" class="fixed inset-0 bg-black bg-opacity-70 z-[80] flex items-center justify-center p-4 backdrop-blur-sm hidden">
+    <div class="bg-carlson-beige rounded-xl w-full max-w-sm shadow-3d border-2 border-carlson-charcoal flex flex-col max-h-[85vh]">
+      <div class="p-4 border-b-2 border-carlson-gray2 flex justify-between items-center bg-white rounded-t-xl shrink-0">
+        <h2 class="font-black text-carlson-maroon text-xl uppercase tracking-wide m-0">Scorecard</h2>
+        <div class="flex gap-2">
+           <button onclick="shareScorecard()" class="text-carlson-charcoal font-black text-xl w-8 h-8 rounded border-2 border-carlson-charcoal flex items-center justify-center bg-carlson-mustard pb-1">📤</button>
+           <button onclick="closeModal('modal-scorecard')" class="text-carlson-charcoal font-black text-xl w-8 h-8 rounded border-2 border-carlson-charcoal flex items-center justify-center bg-carlson-beige pb-1">X</button>
+        </div>
+      </div>
+      <div id="scorecard-content" class="p-4 overflow-y-auto text-carlson-charcoal bg-white rounded-b-xl"></div>
+    </div>
+  </div>
+
+  <!-- ALERT MODAL -->
+  <div id="modal-alert" class="fixed inset-0 bg-black bg-opacity-70 z-[100] flex items-center justify-center p-4 backdrop-blur-sm hidden">
+    <div class="bg-carlson-beige rounded-xl p-6 w-full max-w-sm shadow-3d border-2 border-carlson-charcoal text-center">
+      <p id="alert-message" class="font-bold text-lg text-carlson-red mb-6 leading-tight"></p>
+      <button onclick="closeModal('modal-alert')" class="w-full bg-carlson-charcoal text-carlson-mustard font-black py-4 rounded shadow-3d uppercase text-sm">Understood</button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 0. WAKE LOCK, HAPTICS, MODE & UTILS
+    // ==========================================
+    let wakeLock = null;
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+      } catch (err) { console.log("Wake Lock error:", err); }
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (wakeLock !== null && document.visibilityState === 'visible') requestWakeLock();
+    });
+    document.addEventListener('click', () => { if (wakeLock === null) requestWakeLock(); });
+    requestWakeLock();
+
+    function triggerHaptic() { if (navigator.vibrate) navigator.vibrate(50); }
+
+    function escapeHtml(unsafe) {
+        if (typeof unsafe !== 'string') return unsafe;
+        return unsafe.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    let toastTimeout;
+    function showUndoToast(msg, showUndoBtn = true) {
+        document.getElementById('undo-toast-msg').innerText = msg;
+        const btn = document.getElementById('undo-toast-btn');
+        if (btn) btn.classList.toggle('hidden', !showUndoBtn);
+        document.getElementById('undo-toast').classList.remove('hidden');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(closeToast, 5000);
+    }
+    function closeToast() { document.getElementById('undo-toast').classList.add('hidden'); }
+
+    // Spectate vs Umpire mode
+    const urlParams = new URLSearchParams(window.location.search);
+    let isSpectateMode = urlParams.get('spectate') === '1' || localStorage.getItem('scorebookMode') === 'spectate';
+    let sortableInstance = null;
+
+    function applyModeUI() {
+        const modeBtn = document.getElementById('mode-toggle-btn');
+        const banner = document.getElementById('spectate-banner');
+        const settingsBtn = document.getElementById('btn-open-settings');
+        const bannerBtns = document.getElementById('banner-action-btns');
+
+        if (isSpectateMode) {
+            modeBtn.innerText = "👁️ Spectate";
+            modeBtn.className = "bg-carlson-blue text-carlson-charcoal font-black px-3 py-1.5 rounded-full shadow-3d text-xs uppercase tracking-wider";
+            banner.classList.remove('hidden');
+            if (settingsBtn) settingsBtn.classList.add('hidden');
+            if (bannerBtns) bannerBtns.classList.add('hidden');
+        } else {
+            modeBtn.innerText = "🏏 Umpire";
+            modeBtn.className = "bg-carlson-charcoal text-carlson-mustard font-black px-3 py-1.5 rounded-full shadow-3d text-xs uppercase tracking-wider";
+            banner.classList.add('hidden');
+            if (settingsBtn) settingsBtn.classList.remove('hidden');
+            if (bannerBtns) bannerBtns.classList.remove('hidden');
+        }
+
+        document.querySelectorAll('.umpire-only').forEach(el => {
+            el.classList.toggle('hidden', isSpectateMode);
+        });
+        document.querySelectorAll('.umpire-input, .bat-roster-input, .bowl-roster-input').forEach(el => {
+            el.readOnly = isSpectateMode;
+            el.disabled = isSpectateMode;
+        });
+        if (sortableInstance) {
+            sortableInstance.option('disabled', isSpectateMode);
+        }
+    }
+
+    function toggleMode() {
+        if (isSpectateMode) {
+            customConfirm("Switch to Umpire Mode? This enables scoring controls on this device.", () => {
+                isSpectateMode = false;
+                localStorage.setItem('scorebookMode', 'umpire');
+                applyModeUI();
+            });
+        } else {
+            isSpectateMode = true;
+            localStorage.setItem('scorebookMode', 'spectate');
+            applyModeUI();
+            showUndoToast("Switched to Spectate Mode (read-only)", false);
+        }
+    }
+
+    async function shareLiveLink() {
+        const base = window.location.origin + window.location.pathname;
+        const link = `${base}?spectate=1`;
+        if (navigator.share) {
+            try { await navigator.share({ title: 'Live Cricket Scorebook', text: 'Follow the live score:', url: link }); } catch (e) {}
+        } else {
+            try {
+                await navigator.clipboard.writeText(link);
+                showUndoToast("Spectate link copied!", false);
+            } catch (e) {
+                customAlert("Live Spectate Link:<br><span class='text-xs break-all'>" + escapeHtml(link) + "</span>");
+            }
+        }
+    }
+
+    // Delegated click & change listeners
+    document.body.addEventListener('click', (e) => {
+        const icon = e.target.closest('.explainer-icon');
+        if (icon) {
+            const type = icon.dataset.explain;
+            if (type === 'lbw') showUndoToast("🍺 LBW: Batter stays in, skulls a beer. No wicket.", false);
+            if (type === 'duck') showUndoToast("🦆 Duck: Out for 0 runs.", false);
+            if (type === 'golden') showUndoToast("🦆 Golden: Out for 0 on the first ball faced.", false);
+            if (type === 'fire') showUndoToast("🔥 Milestone: Batter reached 25, 50, or 100 runs.", false);
+            return;
+        }
+
+        const chip = e.target.closest('.saved-player-chip');
+        if (chip) {
+            const targetInput = document.getElementById(chip.dataset.target);
+            if (targetInput) {
+                targetInput.value = chip.dataset.player;
+                targetInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            return;
+        }
+
+        const delBtn = e.target.closest('.delete-saved-player-btn');
+        if (delBtn) { deleteSavedPlayer(delBtn.dataset.player); return; }
+
+        const profileRow = e.target.closest('.leaderboard-player-row');
+        if (profileRow) { openPlayerProfile(profileRow.dataset.playerKey); return; }
+
+        const assignBtn = e.target.closest('.assign-team-btn');
+        if (assignBtn) {
+            togglePlayerTeamAssignment(assignBtn.dataset.player, parseInt(assignBtn.dataset.team));
+            return;
+        }
+    });
+
+    document.body.addEventListener('change', (e) => {
+        const renameInput = e.target.closest('.rename-saved-player-input');
+        if (renameInput) { updateSavedPlayerName(renameInput.dataset.oldName, renameInput.value); return; }
+    });
+
+    // ==========================================
+    // 1. FIREBASE CONFIG, PLAYER CARDS & DUPLICATE CHECK
+    // ==========================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyDphppctjnw0X-e6dR_c6lQXsQ469SRQf4",
+      authDomain: "scorebookcam.firebaseapp.com",
+      databaseURL: "https://scorebookcam-default-rtdb.firebaseio.com",
+      projectId: "scorebookcam",
+      storageBucket: "scorebookcam.firebasestorage.app",
+      messagingSenderId: "868566468125",
+      appId: "1:868566468125:web:459eb6500867308b2268f4",
+      measurementId: "G-53HEZ6PJ4Y"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const matchRef = db.ref('currentMatch');
+    const archiveDbRef = db.ref('archivedMatches');
+    const playersDbRef = db.ref('savedPlayers');
+    const draftDbRef = db.ref('draftMatch');
+
+    let archivedMatchesData = null;
+    let cachedCareerStats = {};
+
+    function getSavedPlayers() {
+        try { return JSON.parse(localStorage.getItem('savedPlayers') || '[]'); }
+        catch(e) { return []; }
+    }
+    function setSavedPlayers(players, syncToFirebase = true) {
+        const deduped = [];
+        const seen = new Set();
+        (players || []).forEach(p => {
+            if (typeof p !== 'string') return;
+            const trimmed = p.trim();
+            if (!trimmed) return;
+            const key = trimmed.toLowerCase();
+            if (!seen.has(key)) { seen.add(key); deduped.push(trimmed); }
+        });
+        deduped.sort((a, b) => a.localeCompare(b));
+        localStorage.setItem('savedPlayers', JSON.stringify(deduped));
+        const countEl = document.getElementById('home-player-count');
+        if (countEl) countEl.innerText = deduped.length;
+        if (syncToFirebase) playersDbRef.set(deduped).catch(err => console.error("Players sync err:", err));
+        return deduped;
+    }
+
+    playersDbRef.on('value', (snapshot) => {
+        const remote = snapshot.val();
+        if (Array.isArray(remote)) setSavedPlayers(remote, false);
+        else {
+            const local = getSavedPlayers();
+            if (local.length > 0) playersDbRef.set(local).catch(() => {});
+            else {
+                const countEl = document.getElementById('home-player-count');
+                if (countEl) countEl.innerText = 0;
+            }
+        }
+    });
+
+    function findExistingPlayer(rawName) {
+        const trimmed = (rawName || "").trim();
+        if (!trimmed) return null;
+        return getSavedPlayers().find(p => p.toLowerCase() === trimmed.toLowerCase()) || null;
+    }
+
+    function addSavedPlayerSilent(name) {
+        if (!name || typeof name !== 'string') return;
+        name = name.trim();
+        if (!name || /^Batter \d+$/.test(name) || /^Bowler \d+$/.test(name)) return;
+        let players = getSavedPlayers();
+        if (!players.find(p => p.toLowerCase() === name.toLowerCase())) {
+            players.push(name);
+            setSavedPlayers(players, true);
+        }
+    }
+
+    // Duplicate-check modal controller
+    let pendingDupUse = null;
+    let pendingDupNew = null;
+    function resolveNewPlayerWithDuplicateCheck(rawName, onSuccess, onEnterNew) {
+        const trimmed = (rawName || "").trim();
+        if (!trimmed) return;
+        const existing = findExistingPlayer(trimmed);
+        if (existing) {
+            document.getElementById('duplicate-message').innerHTML = `"<strong>${escapeHtml(existing)}</strong>" is already a saved player.<br><br>Would you like to add/use <strong>${escapeHtml(existing)}</strong>, or enter a new name?`;
+            document.getElementById('btn-duplicate-use').innerText = `Use "${existing}"`;
+            pendingDupUse = () => { onSuccess(existing); };
+            pendingDupNew = () => { if (onEnterNew) onEnterNew(); };
+            openModal('modal-duplicate');
+        } else {
+            addSavedPlayerSilent(trimmed);
+            onSuccess(trimmed);
+        }
+    }
+    function executeDuplicateUse() {
+        closeModal('modal-duplicate');
+        if (pendingDupUse) pendingDupUse();
+    }
+    function executeDuplicateNew() {
+        closeModal('modal-duplicate');
+        if (pendingDupNew) pendingDupNew();
+    }
+
+    function openPlayerCardsModal() {
+        computeCareerStats();
+        renderPlayerCards();
+        openModal('modal-player-cards');
+    }
+
+    function addNewPlayerCardFromDirectory() {
+        const inp = document.getElementById('new-player-card-input');
+        const raw = inp.value.trim();
+        if (!raw) return;
+        resolveNewPlayerWithDuplicateCheck(
+            raw,
+            (finalName) => {
+                inp.value = "";
+                renderPlayerCards();
+                showUndoToast(`Player card ready: ${finalName}`, false);
+            },
+            () => {
+                inp.value = "";
+                inp.focus();
+            }
+        );
+    }
+
+    function updateSavedPlayerName(oldName, newName) {
+        newName = (newName || "").trim();
+        if (!newName) { renderPlayerCards(); return; }
+        let players = getSavedPlayers();
+        let idx = players.findIndex(p => p === oldName);
+        if (idx !== -1 && !players.find(p => p.toLowerCase() === newName.toLowerCase())) {
+            players[idx] = newName;
+            setSavedPlayers(players, true);
+        } else if (oldName.toLowerCase() !== newName.toLowerCase()) {
+            customAlert(`"${escapeHtml(newName)}" already exists! Use Merge Players in Settings to combine them.`);
+        }
+        renderPlayerCards();
+    }
+
+    function deleteSavedPlayer(name) {
+        customConfirm(`Remove "${escapeHtml(name)}" from Player Cards? (Past match records are kept.)`, () => {
+            setSavedPlayers(getSavedPlayers().filter(p => p !== name), true);
+            renderPlayerCards();
+        });
+    }
+
+    function renderPlayerCards() {
+        const players = getSavedPlayers();
+        const stats = computeCareerStats();
+        if (players.length === 0) {
+            document.getElementById('player-cards-list').innerHTML = `<p class="text-sm italic text-carlson-gray2 bg-white p-3 rounded border border-carlson-gray2">No player cards yet. Add your squad above!</p>`;
+            return;
+        }
+        document.getElementById('player-cards-list').innerHTML = players.map(p => {
+            const key = p.toLowerCase();
+            const s = stats[key];
+            const summary = s ? `${s.runs}r • ${s.wickets}w • ${s.beers}🍺 (${s.matches}m)` : `0r • 0w • 0🍺 (0m)`;
+            return `
+                <div class="bg-white p-2.5 rounded border-2 border-carlson-gray2 shadow-sm flex items-center justify-between gap-2">
+                    <button type="button" class="leaderboard-player-row flex-1 text-left min-w-0" data-player-key="${escapeHtml(key)}">
+                        <div class="font-black text-carlson-charcoal text-sm truncate underline">${escapeHtml(p)}</div>
+                        <div class="text-xs font-bold text-carlson-gray2">${summary}</div>
+                    </button>
+                    <button type="button" class="delete-saved-player-btn bg-white border-2 border-carlson-red text-carlson-red font-black w-8 h-8 rounded shadow-sm pb-0.5 shrink-0 text-xs" data-player="${escapeHtml(p)}">X</button>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function getSavedPlayersChipsHtml(targetInputId, priorityList = null) {
+        let players = (priorityList && priorityList.length > 0) ? priorityList : getSavedPlayers();
+        if (players.length === 0) return "";
+        return `<div class="flex flex-wrap gap-1 mt-2 mb-1">` + players.map(p => 
+            `<button type="button" class="saved-player-chip bg-carlson-gray2 text-white px-2 py-1 rounded text-xs font-bold shadow-sm active:translate-y-1 transition-transform" data-target="${escapeHtml(targetInputId)}" data-player="${escapeHtml(p)}">${escapeHtml(p)}</button>`
+        ).join('') + `</div>`;
+    }
+
+    // ==========================================
+    // 2. STATE MANAGEMENT
+    // ==========================================
+    let state = {
+      score: 0, wickets: 0, balls: 0, target: 0,
+      battingTeamName: "", bowlingTeamName: "",
+      striker: { name: "", runs: 0, balls: 0, beers: 0, fours: 0, sixes: 0, milestones: [] },
+      nonStriker: { name: "", runs: 0, balls: 0, beers: 0, fours: 0, sixes: 0, milestones: [] },
+      bowler: { name: "", runs: 0, wickets: 0, balls: 0 },
+      battingRoster: [], bowlingRoster: [], matchLog: [], history: [],
+      settings: { maxOvers: 0, maxBallsPerBatter: 0, rebowlExtras: true },
+      currentOverHistory: [], lastBowler: "",
+      updatedAt: Date.now(),
+      innings: 1, status: 'live', playerStatus: {}, bowlerStats: {},
+      innings1Data: null, completedInnings: [], extras: { wd: 0, nb: 0, b: 0, lb: 0 }, matchResult: "",
+      partnership: { runs: 0, balls: 0 }, bestPartnership: { runs: 0, balls: 0, batters: "" }
+    };
+
+    let isUpdatingFromFirebase = false;
+    let inningsCompleteAlertShown = false; 
+    let viewingScorecardState = null;
+
+    function getCompletedInningsList(s) {
+        if (!s) return [];
+        if (Array.isArray(s.completedInnings) && s.completedInnings.length > 0) return s.completedInnings;
+        if (s.innings1Data) return [s.innings1Data];
+        return [];
+    }
+
+    function applyStateDefaults(s) {
+        if (!s) s = {};
+        if (!s.battingRoster) s.battingRoster = [];
+        if (!s.bowlingRoster) s.bowlingRoster = [];
+        if (!s.matchLog) s.matchLog = [];
+        if (!s.history) s.history = [];
+        if (!s.settings) s.settings = { maxOvers: 0, maxBallsPerBatter: 0, rebowlExtras: true };
+        if (s.settings.rebowlExtras === undefined) s.settings.rebowlExtras = true;
+        if (!s.currentOverHistory) s.currentOverHistory = [];
+        if (!s.updatedAt) s.updatedAt = Date.now();
+        
+        s.innings = s.innings || 1;
+        s.status = s.status || 'live';
+        s.playerStatus = s.playerStatus || {};
+        s.bowlerStats = s.bowlerStats || {};
+        s.innings1Data = s.innings1Data || null;
+        s.completedInnings = Array.isArray(s.completedInnings) ? s.completedInnings : (s.innings1Data ? [s.innings1Data] : []);
+        s.extras = s.extras || { wd: 0, nb: 0, b: 0, lb: 0 };
+        s.matchResult = s.matchResult || "";
+        s.partnership = s.partnership || { runs: 0, balls: 0 };
+        s.bestPartnership = s.bestPartnership || { runs: 0, balls: 0, batters: "" };
+
+        const ensureBatter = (b) => {
+            if (!b) return { name: "", runs: 0, balls: 0, beers: 0, fours: 0, sixes: 0, milestones: [] };
+            b.runs = b.runs || 0; b.balls = b.balls || 0; b.beers = b.beers || 0;
+            b.fours = b.fours || 0; b.sixes = b.sixes || 0; b.milestones = b.milestones || [];
+            return b;
+        };
+        s.striker = ensureBatter(s.striker);
+        s.nonStriker = ensureBatter(s.nonStriker);
+        if (!s.bowler) s.bowler = { name: "", runs: 0, wickets: 0, balls: 0 };
+
+        const normalizeInnings = (inn) => {
+            if (!inn) return;
+            if (!inn.matchLog) inn.matchLog = [];
+            if (!inn.bowlerStats) inn.bowlerStats = {};
+            if (!inn.extras) inn.extras = { wd: 0, nb: 0, b: 0, lb: 0 };
+            inn.striker = ensureBatter(inn.striker);
+            inn.nonStriker = ensureBatter(inn.nonStriker);
+        };
+        if (s.innings1Data) normalizeInnings(s.innings1Data);
+        s.completedInnings.forEach(normalizeInnings);
+
+        return s;
+    }
+
+    const localBackup = localStorage.getItem('scorebookState');
+    if (localBackup) {
+        try {
+            const parsed = JSON.parse(localBackup);
+            if (parsed.battingTeamName) {
+                state = applyStateDefaults(parsed);
+                document.getElementById('home-view').classList.add('hidden');
+                document.getElementById('game-view').classList.remove('hidden');
+                renderUI();
+            } else { document.getElementById('home-view').classList.remove('hidden'); }
+        } catch(e) { document.getElementById('home-view').classList.remove('hidden'); }
+    } else { document.getElementById('home-view').classList.remove('hidden'); }
+
+    matchRef.on('value', (snapshot) => {
+      const data = snapshot.val();
+      if (data && data.battingTeamName) {
+        if (!isSpectateMode && state.updatedAt && data.updatedAt && state.updatedAt > data.updatedAt) {
+            const fbState = JSON.parse(JSON.stringify(state));
+            delete fbState.history;
+            matchRef.set(fbState).catch(e => console.error("Firebase sync err:", e));
+            return;
+        }
+        document.getElementById('home-view').classList.add('hidden');
+        document.getElementById('game-view').classList.remove('hidden');
+        
+        isUpdatingFromFirebase = true;
+        const localHistory = state.history || [];
+        state = applyStateDefaults(data);
+        state.history = localHistory;
+        
+        renderUI();
+        isUpdatingFromFirebase = false;
+      } else {
+        if (!state.battingTeamName) {
+            document.getElementById('game-view').classList.add('hidden');
+            document.getElementById('home-view').classList.remove('hidden');
+        }
+      }
+    });
+
+    archiveDbRef.on('value', (snapshot) => { 
+        archivedMatchesData = snapshot.val();
+        renderArchives(archivedMatchesData); 
+    });
+
+    let saveTimeout;
+    function saveState() {
+      if (isSpectateMode) return;
+      state.updatedAt = Date.now();
+      localStorage.setItem('scorebookState', JSON.stringify(state));
+      
+      if (!isUpdatingFromFirebase) {
+        clearTimeout(saveTimeout);
+        saveTimeout = setTimeout(() => {
+          const fbState = JSON.parse(JSON.stringify(state));
+          delete fbState.history;
+          matchRef.set(fbState).catch(error => console.error("Firebase err:", error));
+        }, 500);
+      }
+    }
+
+    function snapshotHistory() {
+      const stateCopy = JSON.parse(JSON.stringify(state));
+      delete stateCopy.history; 
+      state.history.push(stateCopy);
+      if (state.history.length > 100) state.history.shift(); 
+    }
+
+    // ==========================================
+    // 3. MODALS & INPUTS
+    // ==========================================
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    
+    function customAlert(msg) {
+        document.getElementById('alert-message').innerHTML = msg;
+        openModal('modal-alert');
+    }
+
+    let pendingConfirmCallback = null;
+    function customConfirm(msg, callback) {
+        document.getElementById('confirm-message').innerHTML = msg;
+        pendingConfirmCallback = callback;
+        openModal('modal-confirm');
+    }
+    function executeConfirmModal() {
+        closeModal('modal-confirm');
+        if(pendingConfirmCallback) pendingConfirmCallback();
+    }
+
+    let pendingInputCallback = null;
+    function customInput(title, fields, callback, extraHtml = '') {
+        document.getElementById('input-modal-title').innerText = title;
+        let html = '';
+        fields.forEach((f, i) => {
+            html += `<label class="font-bold text-xs text-carlson-charcoal uppercase block mb-1 mt-2">${escapeHtml(f.label)}</label>
+                     <input type="${f.type||'text'}" id="input-gen-${i}" class="w-full p-2 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal" value="${escapeHtml(f.value||'')}" placeholder="${escapeHtml(f.placeholder||'')}">`;
+        });
+        document.getElementById('input-modal-fields').innerHTML = html + extraHtml;
+        pendingInputCallback = () => {
+            let results = fields.map((f, i) => document.getElementById(`input-gen-${i}`).value);
+            callback(results);
+        };
+        openModal('modal-input');
+        setTimeout(() => document.getElementById('input-gen-0')?.focus(), 100);
+    }
+    function executeInputModal() {
+        closeModal('modal-input');
+        if(pendingInputCallback) pendingInputCallback();
+    }
+
+    // ==========================================
+    // 4. PRE-MATCH DRAFT, TEAM ASSIGNMENT & SETUP
+    // ==========================================
+    let setupBattingChoice = 1;
+    let setupAssignments = {}; // { "Matt L": 1 | 2 }
+    let syncedDraft = null;
+
+    draftDbRef.on('value', (snap) => {
+        syncedDraft = snap.val();
+        if (syncedDraft) localStorage.setItem('scorebookDraft', JSON.stringify(syncedDraft));
+    });
+
+    function getMatchDraft() {
+        if (syncedDraft) return syncedDraft;
+        try { return JSON.parse(localStorage.getItem('scorebookDraft') || 'null'); }
+        catch(e) { return null; }
+    }
+
+    function saveMatchDraft() {
+        const draft = {
+            t1: document.getElementById('setup-t1').value.trim(),
+            t2: document.getElementById('setup-t2').value.trim(),
+            maxOvers: document.getElementById('setup-max-overs').value,
+            maxBalls: document.getElementById('setup-max-balls').value,
+            rebowl: document.getElementById('setup-rebowl').checked,
+            battingChoice: setupBattingChoice,
+            assignments: setupAssignments
+        };
+        syncedDraft = draft;
+        localStorage.setItem('scorebookDraft', JSON.stringify(draft));
+        draftDbRef.set(draft).catch(() => {});
+        showUndoToast("Roster draft saved for match day!", false);
+    }
+
+    function openSetupModal() {
+        const draft = getMatchDraft();
+        if (draft) {
+            document.getElementById('setup-t1').value = draft.t1 || "";
+            document.getElementById('setup-t2').value = draft.t2 || "";
+            document.getElementById('setup-max-overs').value = draft.maxOvers || "";
+            document.getElementById('setup-max-balls').value = draft.maxBalls || "";
+            document.getElementById('setup-rebowl').checked = draft.rebowl !== false;
+            setupBattingChoice = draft.battingChoice || 1;
+            setupAssignments = draft.assignments || {};
+        } else {
+            setupAssignments = {};
+            setupBattingChoice = 1;
+        }
+        selectSetupBatting(setupBattingChoice);
+        onSetupTeamNameChange();
+        renderSetupPlayerAssignments();
+        openModal('modal-setup');
+    }
+
+    function onSetupTeamNameChange() {
+        document.getElementById('setup-btn-1').innerText = document.getElementById('setup-t1').value || "Team 1";
+        document.getElementById('setup-btn-2').innerText = document.getElementById('setup-
