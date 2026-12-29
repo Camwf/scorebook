@@ -1199,4 +1199,1408 @@
 
     function onSetupTeamNameChange() {
         document.getElementById('setup-btn-1').innerText = document.getElementById('setup-t1').value || "Team 1";
-        document.getElementById('setup-btn-2').innerText = document.getElementById('setup-
+        document.getElementById('setup-btn-2').innerText = document.getElementById('setup-t2').value || "Team 2";
+    }
+
+    function addNewPlayerInSetup() {
+        const inp = document.getElementById('setup-new-player-input');
+        const raw = inp.value.trim();
+        if (!raw) return;
+        resolveNewPlayerWithDuplicateCheck(
+            raw,
+            (finalName) => {
+                inp.value = "";
+                renderSetupPlayerAssignments();
+                showUndoToast(`Added ${finalName} — tap T1 or T2 to assign`, false);
+            },
+            () => {
+                inp.value = "";
+                inp.focus();
+            }
+        );
+    }
+
+    function togglePlayerTeamAssignment(playerName, teamNum) {
+        if (setupAssignments[playerName] === teamNum) {
+            delete setupAssignments[playerName];
+        } else {
+            setupAssignments[playerName] = teamNum;
+        }
+        renderSetupPlayerAssignments();
+    }
+
+    function getAssignedTeamPlayers(teamNum) {
+        return getSavedPlayers().filter(p => setupAssignments[p] === teamNum);
+    }
+
+    function renderSetupPlayerAssignments() {
+        const players = getSavedPlayers();
+        const t1Players = getAssignedTeamPlayers(1);
+        const t2Players = getAssignedTeamPlayers(2);
+        document.getElementById('setup-squad-counts').innerText = `T1: ${t1Players.length} | T2: ${t2Players.length}`;
+
+        const listEl = document.getElementById('setup-player-assign-list');
+        if (players.length === 0) {
+            listEl.innerHTML = `<p class="text-xs italic text-carlson-gray2 py-2">No player cards yet. Add players above to assign them to Team 1 or Team 2.</p>`;
+        } else {
+            listEl.innerHTML = players.map(p => {
+                const assigned = setupAssignments[p];
+                const t1Cls = assigned === 1 ? 'bg-carlson-charcoal text-carlson-mustard border-carlson-charcoal' : 'bg-white text-carlson-gray2 border-carlson-gray2';
+                const t2Cls = assigned === 2 ? 'bg-carlson-maroon text-white border-carlson-maroon' : 'bg-white text-carlson-gray2 border-carlson-gray2';
+                return `
+                    <div class="flex items-center justify-between gap-2 bg-carlson-beige px-2 py-1.5 rounded border border-carlson-gray2">
+                        <span class="font-bold text-xs text-carlson-charcoal truncate">${escapeHtml(p)}</span>
+                        <div class="flex gap-1 shrink-0">
+                            <button type="button" class="assign-team-btn border-2 px-2.5 py-0.5 rounded text-xs font-black ${t1Cls}" data-player="${escapeHtml(p)}" data-team="1">T1</button>
+                            <button type="button" class="assign-team-btn border-2 px-2.5 py-0.5 rounded text-xs font-black ${t2Cls}" data-player="${escapeHtml(p)}" data-team="2">T2</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        updateSetupOpenerDropdowns();
+    }
+
+    function updateSetupOpenerDropdowns() {
+        const batNum = setupBattingChoice;
+        const bowlNum = setupBattingChoice === 1 ? 2 : 1;
+        const batPlayers = getAssignedTeamPlayers(batNum);
+        const bowlPlayers = getAssignedTeamPlayers(bowlNum);
+
+        const b1Sel = document.getElementById('setup-b1-select');
+        const b2Sel = document.getElementById('setup-b2-select');
+        const bwSel = document.getElementById('setup-bw-select');
+
+        const prevB1 = b1Sel.value;
+        const prevB2 = b2Sel.value;
+        const prevBw = bwSel.value;
+
+        const batOpts = batPlayers.length
+            ? `<option value="">-- Pick from Batting Team (${batPlayers.length}) --</option>` + batPlayers.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')
+            : `<option value="">Assign at least 2 players to Batting Team above</option>`;
+
+        const bowlOpts = bowlPlayers.length
+            ? `<option value="">-- Pick from Bowling Team (${bowlPlayers.length}) --</option>` + bowlPlayers.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')
+            : `<option value="">Assign at least 1 player to Bowling Team above</option>`;
+
+        b1Sel.innerHTML = batOpts;
+        b2Sel.innerHTML = batOpts;
+        bwSel.innerHTML = bowlOpts;
+
+        if (batPlayers.includes(prevB1)) b1Sel.value = prevB1;
+        else if (batPlayers.length >= 1) b1Sel.value = batPlayers[0];
+
+        if (batPlayers.includes(prevB2) && prevB2 !== b1Sel.value) b2Sel.value = prevB2;
+        else if (batPlayers.length >= 2) b2Sel.value = batPlayers.find(p => p !== b1Sel.value) || "";
+
+        if (bowlPlayers.includes(prevBw)) bwSel.value = prevBw;
+        else if (bowlPlayers.length >= 1) bwSel.value = bowlPlayers[0];
+    }
+
+    function selectSetupBatting(choice) {
+        setupBattingChoice = choice;
+        const b1 = document.getElementById('setup-btn-1');
+        const b2 = document.getElementById('setup-btn-2');
+        if (choice === 1) {
+            b1.className = "flex-1 bg-carlson-mustard text-carlson-charcoal font-black py-2.5 rounded border-2 border-carlson-charcoal shadow-sm truncate px-1 text-sm";
+            b2.className = "flex-1 bg-white text-carlson-charcoal font-bold py-2.5 rounded border-2 border-transparent shadow-sm truncate px-1 text-sm opacity-60";
+        } else {
+            b2.className = "flex-1 bg-carlson-mustard text-carlson-charcoal font-black py-2.5 rounded border-2 border-carlson-charcoal shadow-sm truncate px-1 text-sm";
+            b1.className = "flex-1 bg-white text-carlson-charcoal font-bold py-2.5 rounded border-2 border-transparent shadow-sm truncate px-1 text-sm opacity-60";
+        }
+        updateSetupOpenerDropdowns();
+    }
+    
+    function confirmSetup() {
+        const batNum = setupBattingChoice;
+        const bowlNum = setupBattingChoice === 1 ? 2 : 1;
+        const batSquad = getAssignedTeamPlayers(batNum);
+        const bowlSquad = getAssignedTeamPlayers(bowlNum);
+
+        if (batSquad.length < 2) {
+            customAlert("Please assign at least 2 players to the batting team.");
+            return;
+        }
+        if (bowlSquad.length < 1) {
+            customAlert("Please assign at least 1 player to the bowling team.");
+            return;
+        }
+
+        const b1 = document.getElementById('setup-b1-select').value;
+        const b2 = document.getElementById('setup-b2-select').value;
+        const bw = document.getElementById('setup-bw-select').value;
+
+        if (!b1 || !b2 || !bw) {
+            customAlert("Please select Opening Batter 1, Opening Batter 2, and Opening Bowler.");
+            return;
+        }
+        if (b1 === b2) {
+            customAlert("Opening Batter 1 and Batter 2 must be two different players.");
+            return;
+        }
+
+        isSpectateMode = false;
+        localStorage.setItem('scorebookMode', 'umpire');
+
+        const t1 = document.getElementById('setup-t1').value.trim() || "Team 1";
+        const t2 = document.getElementById('setup-t2').value.trim() || "Team 2";
+        
+        state.battingTeamName = setupBattingChoice === 1 ? t1 : t2;
+        state.bowlingTeamName = setupBattingChoice === 1 ? t2 : t1;
+        const maxO = parseInt(document.getElementById('setup-max-overs').value) || 0;
+        const maxB = parseInt(document.getElementById('setup-max-balls').value) || 0;
+        const rebowl = document.getElementById('setup-rebowl').checked;
+
+        state.score = 0; state.wickets = 0; state.balls = 0; state.target = 0;
+        state.striker = { name: b1, runs: 0, balls: 0, beers: 0, fours: 0, sixes: 0, milestones: [] };
+        state.nonStriker = { name: b2, runs: 0, balls: 0, beers: 0, fours: 0, sixes: 0, milestones: [] };
+        state.bowler = { name: bw, runs: 0, wickets: 0, balls: 0 };
+        state.battingRoster = [...batSquad];
+        state.bowlingRoster = [...bowlSquad];
+        state.settings = { maxOvers: maxO, maxBallsPerBatter: maxB, rebowlExtras: rebowl };
+        state.matchLog = []; state.history = []; state.currentOverHistory = []; state.lastBowler = "";
+        
+        state.innings = 1; state.status = 'live'; state.innings1Data = null; state.completedInnings = []; state.matchResult = "";
+        state.extras = { wd: 0, nb: 0, b: 0, lb: 0 };
+        state.playerStatus = {}; state.bowlerStats = {};
+        state.partnership = { runs: 0, balls: 0 }; state.bestPartnership = { runs: 0, balls: 0, batters: "" };
+
+        state.battingRoster.forEach(p => { state.playerStatus[p] = 'available'; });
+        state.bowlingRoster.forEach(p => { state.bowlerStats[p] = { balls: 0, runs: 0, wickets: 0 }; });
+        state.playerStatus[b1] = 'batting';
+        state.playerStatus[b2] = 'batting';
+
+        inningsCompleteAlertShown = false;
+        closeModal('modal-setup');
+        document.getElementById('home-view').classList.add('hidden');
+        document.getElementById('game-view').classList.remove('hidden');
+        saveState(); renderUI();
+    }
+
+    function promptEndInningsFromModal(modalId) {
+        closeModal(modalId);
+        promptEndInnings();
+    }
+
+    function openEndInningsSetupModal() {
+        const nextInn = (state.innings || 1) + 1;
+        document.getElementById('end-innings-modal-title').innerText = `Innings ${nextInn} Setup`;
+
+        // After swap: current bowlingRoster becomes the new batting team; current battingRoster becomes the new bowling team
+        const nextBatters = state.bowlingRoster || [];
+        const nextBowlers = state.battingRoster || [];
+
+        const batOpts = nextBatters.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+        const bowlOpts = nextBowlers.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+
+        const b1Sel = document.getElementById('innings-b1-select');
+        const b2Sel = document.getElementById('innings-b2-select');
+        const bwSel = document.getElementById('innings-bw-select');
+
+        b1Sel.innerHTML = batOpts || `<option value="Batter 1">Batter 1</option>`;
+        b2Sel.innerHTML = batOpts || `<option value="Batter 2">Batter 2</option>`;
+        bwSel.innerHTML = bowlOpts || `<option value="Bowler 1">Bowler 1</option>`;
+
+        if (nextBatters.length >= 2) { b1Sel.value = nextBatters[0]; b2Sel.value = nextBatters[1]; }
+        if (nextBowlers.length >= 1) { bwSel.value = nextBowlers[0]; }
+        
+        openModal('modal-end-innings');
+    }
+
+    function promptEndInnings() {
+        if (isSpectateMode) return;
+        const nextInn = (state.innings || 1) + 1;
+        if (state.innings >= 2) {
+            customConfirm(`Add Innings ${nextInn}? This saves Innings ${state.innings}, swaps teams, and continues the match. (To finish instead, tap End Game.)`, () => {
+                openEndInningsSetupModal();
+            });
+        } else {
+            openEndInningsSetupModal();
+        }
+    }
+
+    function getTeamCumulativeScore(teamName, completedList) {
+        return completedList
+            .filter(inn => inn && inn.battingTeamName === teamName)
+            .reduce((sum, inn) => sum + (inn.score || 0), 0);
+    }
+    
+    function confirmEndInnings() {
+        const b1 = document.getElementById('innings-b1-select').value;
+        const b2 = document.getElementById('innings-b2-select').value;
+        const bw = document.getElementById('innings-bw-select').value;
+
+        if (b1 && b2 && b1 === b2 && (state.bowlingRoster || []).length >= 2) {
+            customAlert("Opening Batter 1 and Batter 2 must be two different players.");
+            return;
+        }
+
+        snapshotHistory();
+        
+        const finishedInnings = JSON.parse(JSON.stringify({
+            inningsNumber: state.innings || 1,
+            score: state.score, wickets: state.wickets, balls: state.balls,
+            matchLog: state.matchLog, bowlerStats: state.bowlerStats,
+            striker: state.striker, nonStriker: state.nonStriker,
+            battingTeamName: state.battingTeamName, bowlingTeamName: state.bowlingTeamName,
+            battingRoster: state.battingRoster, bowlingRoster: state.bowlingRoster,
+            extras: state.extras, bestPartnership: state.bestPartnership
+        }));
+
+        if (!Array.isArray(state.completedInnings)) state.completedInnings = [];
+        state.completedInnings.push(finishedInnings);
+        if (state.completedInnings.length === 1) {
+            state.innings1Data = finishedInnings;
+        }
+
+        const tempTeam = state.battingTeamName;
+        state.battingTeamName = state.bowlingTeamName;
+        state.bowlingTeamName = tempTeam;
+        
+        const tempRoster = [...state.battingRoster];
+        state.battingRoster = [...state.bowlingRoster];
+        state.bowlingRoster = tempRoster;
+
+        const nextInningsNum = (state.innings || 1) + 1;
+        state.innings = nextInningsNum;
+
+        const newBatTotal = getTeamCumulativeScore(state.battingTeamName, state.completedInnings);
+        const newBowlTotal = getTeamCumulativeScore(state.bowlingTeamName, state.completedInnings);
+        if (nextInningsNum % 2 === 0 && newBowlTotal >= newBatTotal) {
+            state.target = (newBowlTotal - newBatTotal) + 1;
+        } else {
+            state.target = 0;
+        }
+
+        state.score = 0; state.wickets = 0; state.balls = 0;
+        state.matchLog = []; state.currentOverHistory = []; state.lastBowler = "";
+        state.playerStatus = {}; state.bowlerStats = {}; state.extras = { wd: 0, nb: 0, b: 0, lb: 0 };
+        state.partnership = { runs: 0, balls: 0 }; state.bestPartnership = { runs: 0, balls: 0, batters: "" };
+        state.status = 'live'; state.matchResult = "";
+        inningsCompleteAlertShown = false;
+
+        state.battingRoster.forEach(p => { state.playerStatus[p] = 'available'; });
+        state.bowlingRoster.forEach(p => { state.bowlerStats[p] = { balls: 0, runs: 0, wickets: 0 }; });
+
+        state.striker = { name: b1 || "Batter 1", runs: 0, balls: 0, beers: 0, fours: 0, sixes: 0, milestones: [] };
+        state.nonStriker = { name: b2 || "Batter 2", runs: 0, balls: 0, beers: 0, fours: 0, sixes: 0, milestones: [] };
+        state.bowler = { name: bw || "Bowler 1", runs: 0, wickets: 0, balls: 0 };
+        
+        state.playerStatus[state.striker.name] = 'batting';
+        state.playerStatus[state.nonStriker.name] = 'batting';
+        state.bowlerStats[state.bowler.name] = { balls: 0, runs: 0, wickets: 0 };
+        
+        closeModal('modal-end-innings');
+        saveState(); renderUI();
+    }
+
+    function promptArchiveGame() {
+        customConfirm("Permanently end this match and return to the home screen?", () => {
+            const dateStr = new Date().toLocaleString([], {year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit'});
+            const fbState = JSON.parse(JSON.stringify(state));
+            delete fbState.history;
+
+            const completed = getCompletedInningsList(state);
+            const teamA = completed.length > 0 ? completed[0].battingTeamName : state.battingTeamName;
+            const teamB = completed.length > 0 ? completed[0].bowlingTeamName : state.bowlingTeamName;
+
+            const totalA = getTeamCumulativeScore(teamA, completed) + (state.battingTeamName === teamA ? state.score : 0);
+            const totalB = getTeamCumulativeScore(teamB, completed) + (state.battingTeamName === teamB ? state.score : 0);
+
+            let winner = state.matchResult;
+            if (!winner && state.innings >= 2) {
+                if (totalA > totalB) winner = teamA;
+                else if (totalB > totalA) winner = teamB;
+                else winner = "Tie";
+            }
+
+            db.ref('archivedMatches').push().set({
+                date: dateStr, timestamp: new Date().getTime(),
+                teamA: teamA,
+                scoreA: totalA,
+                teamB: state.innings >= 2 ? teamB : "TBD",
+                scoreB: state.innings >= 2 ? (state.innings === 2 ? `${state.score}/${state.wickets}` : `${totalB}`) : "DNB",
+                oversB: state.innings >= 2 ? `${Math.floor(state.balls/6)}.${state.balls%6}` : "0.0",
+                winner: winner || null, matchData: fbState
+            });
+
+            matchRef.remove();
+            localStorage.removeItem('scorebookState');
+
+            state = applyStateDefaults({ battingTeamName: "" });
+
+            document.getElementById('game-view').classList.add('hidden');
+            document.getElementById('home-view').classList.remove('hidden');
+        });
+    }
+
+    function viewArchiveScorecard(id) {
+        if (!archivedMatchesData || !archivedMatchesData[id]) return;
+        const match = archivedMatchesData[id];
+        if (!match.matchData) { customAlert("No detailed scorecard saved for this match."); return; }
+        toggleScorecard(applyStateDefaults(JSON.parse(JSON.stringify(match.matchData))));
+    }
+
+    function resumeArchive(id) {
+        const executeResume = () => {
+            isSpectateMode = false;
+            localStorage.setItem('scorebookMode', 'umpire');
+            db.ref('archivedMatches/' + id).once('value').then(snap => {
+                const match = snap.val();
+                if(match && match.matchData) {
+                    state = applyStateDefaults(match.matchData);
+                    state.updatedAt = Date.now();
+                    saveState(); 
+                    db.ref('archivedMatches/' + id).remove();
+                    document.getElementById('home-view').classList.add('hidden');
+                    document.getElementById('game-view').classList.remove('hidden');
+                    renderUI();
+                }
+            });
+        };
+
+        if (state.battingTeamName) customConfirm("A live match is currently in progress. Resuming a past match will overwrite it. Continue?", executeResume);
+        else executeResume();
+    }
+
+    // ==========================================
+    // 5. IN-GAME LOGIC & PROMPTS
+    // ==========================================
+    function checkLimits() {
+      let alerts = [];
+      if (state.settings.maxBallsPerBatter > 0 && state.striker.balls > 0 && state.striker.balls % state.settings.maxBallsPerBatter === 0) {
+          alerts.push(`${escapeHtml(state.striker.name)} has reached the max ball limit (${state.settings.maxBallsPerBatter}) and must retire!`);
+      }
+      if (alerts.length > 0) setTimeout(() => customAlert("⚠️ " + alerts.join("<br><br>⚠️ ")), 100);
+    }
+
+    function checkMatchEnd() {
+        if (state.status === 'complete') return;
+        
+        const maxO = parseInt(state.settings.maxOvers) || 0;
+        const oversDone = maxO > 0 && state.balls >= maxO * 6;
+        const allOut = state.wickets >= Math.max(1, state.battingRoster.length - 1);
+        
+        if (state.innings % 2 === 1) {
+            if ((allOut || oversDone) && !inningsCompleteAlertShown) {
+                customAlert(`Innings ${state.innings} Complete! Tap End Innings when ready.`);
+                inningsCompleteAlertShown = true;
+            }
+        } else {
+            const chased = state.target > 0 && state.score >= state.target;
+            if (chased) {
+                state.status = 'complete';
+                state.matchResult = `${state.battingTeamName} won by ${Math.max(1, state.battingRoster.length - 1) - state.wickets} wickets`;
+            } else if (allOut || oversDone) {
+                state.status = 'complete';
+                if (state.target > 0) {
+                    if (state.score < state.target - 1) state.matchResult = `${state.bowlingTeamName} won by ${state.target - 1 - state.score} runs`;
+                    else if (state.score === state.target - 1) state.matchResult = "Match Tied";
+                } else {
+                    const completed = getCompletedInningsList(state);
+                    const batTot = getTeamCumulativeScore(state.battingTeamName, completed) + state.score;
+                    const bowlTot = getTeamCumulativeScore(state.bowlingTeamName, completed);
+                    if (batTot > bowlTot) state.matchResult = `${state.battingTeamName} won by ${batTot - bowlTot} runs`;
+                    else if (bowlTot > batTot) state.matchResult = `${state.bowlingTeamName} won by ${bowlTot - batTot} runs`;
+                    else state.matchResult = "Match Tied";
+                }
+            }
+            if (state.status === 'complete') { saveState(); renderUI(); }
+        }
+    }
+
+    function checkOver(isLegalBall = true) {
+      if (isLegalBall && state.balls > 0 && state.balls % 6 === 0) {
+        swapLogic();
+        state.lastBowler = state.bowler.name;
+        saveState(); renderUI(); checkMatchEnd();
+        
+        if (state.status === 'complete') return;
+        if (state.innings % 2 === 1 && state.settings.maxOvers > 0 && state.balls >= state.settings.maxOvers * 6) return;
+
+        const select = document.getElementById('over-next-select');
+        let opts = `<option value="">-- Select from Bowling Team --</option>`;
+        state.bowlingRoster.forEach(p => {
+            if (p !== state.bowler.name) { opts += `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`; }
+        });
+        select.innerHTML = opts; select.value = "";
+        document.getElementById('over-next-input').value = "";
+        
+        const legends = ["Dennis Lillee", "Shane Warne", "Curtly Ambrose", "Joel Garner", "Malcolm Marshall"];
+        document.getElementById('over-next-input').placeholder = legends[Math.floor(Math.random() * legends.length)];
+        openModal('modal-over');
+      } else {
+          checkMatchEnd();
+      }
+    }
+
+    function confirmOver() {
+        const selVal = document.getElementById('over-next-select').value;
+        const inputVal = document.getElementById('over-next-input').value.trim();
+        
+        if (selVal) {
+            finalizeOverSelection(selVal);
+            return;
+        }
+        if (!inputVal) { customAlert("Please select a bowler or type a latecomer's name."); return; }
+
+        resolveNewPlayerWithDuplicateCheck(
+            inputVal,
+            (finalName) => {
+                if (state.battingRoster.some(p => p.toLowerCase() === finalName.toLowerCase())) {
+                    customAlert(`${escapeHtml(finalName)} is on the batting team and cannot bowl!`);
+                    return;
+                }
+                finalizeOverSelection(finalName);
+            },
+            () => {
+                document.getElementById('over-next-input').value = "";
+                document.getElementById('over-next-input').focus();
+            }
+        );
+    }
+
+    function finalizeOverSelection(newBowler) {
+        if (newBowler === state.lastBowler) {
+            customConfirm(`${escapeHtml(newBowler)} bowled the last over. Allow consecutive overs?`, () => { executeOverChange(newBowler); });
+        } else { executeOverChange(newBowler); }
+    }
+    
+    function executeOverChange(newBowler) {
+        if (!state.bowlerStats[newBowler]) state.bowlerStats[newBowler] = { balls:0, runs:0, wickets:0 };
+        state.bowler = { name: newBowler, ...state.bowlerStats[newBowler] };
+        state.currentOverHistory = [];
+        checkAndAddPlayer(newBowler, 'bowl');
+        closeModal('modal-over');
+        saveState(); renderUI();
+    }
+
+    function syncBowlerStats() {
+        state.bowlerStats[state.bowler.name] = { balls: state.bowler.balls, runs: state.bowler.runs, wickets: state.bowler.wickets };
+    }
+    
+    function updateBestPartnership() {
+        if (state.partnership.runs > (state.bestPartnership.runs || 0)) {
+            state.bestPartnership = {
+                runs: state.partnership.runs, balls: state.partnership.balls,
+                batters: state.striker.name + " & " + state.nonStriker.name
+            };
+        }
+    }
+    
+    function checkMilestones() {
+        [25, 50, 100].forEach(v => {
+            if (state.striker.runs >= v && !state.striker.milestones.includes(v)) {
+                state.striker.milestones.push(v);
+                showUndoToast(`🔥 ${v} for ${state.striker.name}!`, false);
+            }
+        });
+    }
+
+    function addRun(runs) {
+      if (isSpectateMode) return;
+      triggerHaptic(); snapshotHistory();
+      state.score += runs; state.balls += 1;
+      state.striker.runs += runs; state.striker.balls += 1;
+      state.bowler.runs += runs; state.bowler.balls += 1;
+      state.partnership.runs += runs; state.partnership.balls += 1;
+      
+      if (runs === 4) state.striker.fours++;
+      if (runs === 6) state.striker.sixes++;
+      
+      updateBestPartnership();
+      checkMilestones();
+      
+      state.currentOverHistory.push(runs === 0 ? '•' : runs.toString());
+      if (runs % 2 !== 0) swapLogic();
+      syncBowlerStats(); saveState(); renderUI(); checkLimits(); checkOver(true);
+    }
+
+    function promptExtra(type) {
+        if (isSpectateMode) return;
+        if (type === 'wd') {
+            customInput("Wide", [{label: "Total Runs (including 1 for the wide)", type: "number", value: "1"}], (vals) => {
+                const r = parseInt(vals[0]); if (!isNaN(r) && r >= 1) processExtra('wd', r, 0);
+            });
+        } else if (type === 'nb') {
+            customInput("No Ball", [
+                {label: "Runs off bat (0 if none)", type: "number", value: "0"},
+                {label: "Byes/Leg Byes (0 if none)", type: "number", value: "0"}
+            ], (vals) => {
+                const batRuns = parseInt(vals[0]) || 0; const byes = parseInt(vals[1]) || 0;
+                processExtra('nb', Math.max(0, batRuns), Math.max(0, byes));
+            });
+        } else if (type === 'b' || type === 'lb') {
+            customInput(type === 'b' ? "Byes" : "Leg Byes", [{label: "Total Runs", type: "number", value: "1"}], (vals) => {
+                const r = parseInt(vals[0]); if (!isNaN(r) && r >= 1) processExtra(type, r, 0);
+            });
+        }
+    }
+
+    function processExtra(type, val1, val2) {
+        triggerHaptic(); snapshotHistory();
+        const rebowl = state.settings.rebowlExtras;
+        let isLegal = false; let runsToAdd = 0;
+        
+        if (type === 'wd') {
+            runsToAdd = val1;
+            state.score += runsToAdd; state.bowler.runs += runsToAdd; state.extras.wd += runsToAdd;
+            state.partnership.runs += runsToAdd;
+            state.currentOverHistory.push(`${runsToAdd}WD`);
+            if (!rebowl) { state.balls++; state.bowler.balls++; state.partnership.balls++; isLegal = true; }
+            if ((runsToAdd - 1) % 2 !== 0) swapLogic();
+        } else if (type === 'nb') {
+            let batRuns = val1; let byeRuns = val2; runsToAdd = 1 + batRuns + byeRuns;
+            state.score += runsToAdd; state.bowler.runs += (1 + batRuns);
+            state.striker.runs += batRuns; state.striker.balls += 1; state.extras.nb += 1 + byeRuns;
+            state.partnership.runs += runsToAdd; state.partnership.balls += 1;
+            
+            if (batRuns === 4) state.striker.fours++;
+            if (batRuns === 6) state.striker.sixes++;
+            checkMilestones();
+            
+            let runStr = "NB";
+            if (batRuns > 0) runStr = `${batRuns}NB`; else if (byeRuns > 0) runStr = `NB+${byeRuns}`;
+            state.currentOverHistory.push(runStr);
+            if (!rebowl) { state.balls++; state.bowler.balls++; isLegal = true; }
+            if ((batRuns + byeRuns) % 2 !== 0) swapLogic();
+        } else if (type === 'b' || type === 'lb') {
+            runsToAdd = val1;
+            state.score += runsToAdd; state.balls += 1; state.striker.balls += 1; state.bowler.balls += 1; 
+            state.partnership.runs += runsToAdd; state.partnership.balls += 1;
+            if (type === 'b') state.extras.b += runsToAdd; else state.extras.lb += runsToAdd;
+            state.currentOverHistory.push(`${runsToAdd}${type.toUpperCase()}`);
+            if (runsToAdd % 2 !== 0) swapLogic();
+            isLegal = true;
+        }
+        updateBestPartnership(); syncBowlerStats(); saveState(); renderUI(); checkLimits(); 
+        if (isLegal) checkOver(true); else checkMatchEnd();
+    }
+
+    function addBeerLBW() {
+      if (isSpectateMode) return;
+      triggerHaptic(); snapshotHistory();
+      state.striker.beers = (state.striker.beers || 0) + 1;
+      state.balls += 1; state.striker.balls += 1; state.bowler.balls += 1; state.partnership.balls += 1;
+      state.currentOverHistory.push('🍺');
+      syncBowlerStats(); saveState(); renderUI(); checkLimits(); checkOver(true);
+      showUndoToast("🍺 LBW logged (no wicket)", true);
+    }
+
+    function swapLogic() { const temp = state.striker; state.striker = state.nonStriker; state.nonStriker = temp; }
+    function swapBatters() { if (isSpectateMode) return; triggerHaptic(); snapshotHistory(); swapLogic(); saveState(); renderUI(); }
+
+    function promptCustomRun() {
+        if (isSpectateMode) return;
+        customInput("Custom Runs", [{label: "Enter runs (0-12)", type: "number"}], (vals) => {
+            const r = parseInt(vals[0]); 
+            if(!isNaN(r)) addRun(Math.max(0, Math.min(12, r)));
+        });
+    }
+
+    function getAvailableBatters() {
+        return state.battingRoster.filter(p => p !== state.striker.name && p !== state.nonStriker.name && (state.playerStatus[p] === 'available' || state.playerStatus[p] === 'retired' || !state.playerStatus[p]));
+    }
+
+    function handleWicketTypeChange() {
+        const type = document.getElementById('wicket-type').value;
+        const runOutGroup = document.getElementById('wicket-runout-group');
+        if (type === 'run_out') { runOutGroup.classList.remove('hidden'); runOutGroup.classList.add('flex'); } 
+        else { runOutGroup.classList.add('hidden'); runOutGroup.classList.remove('flex'); }
+    }
+
+    function triggerWicketModal(defaultType = 'bowled') {
+        if (isSpectateMode) return;
+        triggerHaptic();
+        const isRetirementAction = defaultType === 'retired';
+        document.getElementById('modal-wicket-title').innerText = isRetirementAction ? "Retire Batter" : "Wicket";
+        document.getElementById('btn-confirm-wicket').innerText = isRetirementAction ? "Confirm Retirement" : "Confirm Wicket";
+        document.getElementById('btn-confirm-wicket').className = isRetirementAction ? "w-full bg-carlson-gray2 text-white font-black py-4 rounded shadow-3d uppercase text-sm" : "w-full bg-carlson-red text-white font-black py-4 rounded shadow-3d uppercase text-sm";
+        
+        document.getElementById('wicket-type').value = defaultType;
+        handleWicketTypeChange();
+        
+        document.getElementById('wicket-who-out').innerHTML = `<option value="striker">${escapeHtml(state.striker.name)} (Striker)</option><option value="nonstriker">${escapeHtml(state.nonStriker.name)} (Non-Striker)</option>`;
+        document.getElementById('wicket-runs').value = "0";
+        document.getElementById('wicket-delivery').value = "legal";
+        
+        const select = document.getElementById('wicket-next-select');
+        let opts = `<option value="">-- Select from Batting Team --</option>`;
+        getAvailableBatters().forEach(p => { opts += `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`; });
+        select.innerHTML = opts; select.value = "";
+        
+        document.getElementById('wicket-next-input').value = "";
+        document.getElementById('wicket-next-input').placeholder = "Batter " + (state.wickets + 2);
+        
+        openModal('modal-wicket');
+    }
+
+    function confirmWicket() {
+        const selVal = document.getElementById('wicket-next-select').value;
+        const inputVal = document.getElementById('wicket-next-input').value.trim();
+
+        if (selVal) {
+            executeWicketWithNextBatter(selVal);
+            return;
+        }
+        if (inputVal) {
+            resolveNewPlayerWithDuplicateCheck(
+                inputVal,
+                (finalName) => {
+                    if (state.bowlingRoster.some(p => p.toLowerCase() === finalName.toLowerCase())) {
+                        customAlert(`${escapeHtml(finalName)} is on the bowling team and cannot bat!`);
+                        return;
+                    }
+                    executeWicketWithNextBatter(finalName);
+                },
+                () => {
+                    document.getElementById('wicket-next-input').value = "";
+                    document.getElementById('wicket-next-input').focus();
+                }
+            );
+            return;
+        }
+        executeWicketWithNextBatter(document.getElementById('wicket-next-input').placeholder);
+    }
+
+    function executeWicketWithNextBatter(newBatterName) {
+        snapshotHistory();
+        const type = document.getElementById('wicket-type').value;
+        const isRetired = type === 'retired';
+        const isRunOut = type === 'run_out';
+        const rebowl = state.settings.rebowlExtras;
+        
+        let outBatter = state.striker;
+        if (isRunOut && document.getElementById('wicket-who-out').value === 'nonstriker') outBatter = state.nonStriker;
+
+        let runsCompleted = 0; let delivery = 'legal';
+        
+        if (isRunOut) {
+            runsCompleted = parseInt(document.getElementById('wicket-runs').value) || 0;
+            delivery = document.getElementById('wicket-delivery').value;
+            
+            if (delivery === 'wd') {
+                state.extras.wd++; state.score += 1 + runsCompleted; state.bowler.runs += 1 + runsCompleted;
+                state.partnership.runs += 1 + runsCompleted;
+                state.currentOverHistory.push(`W(wd)`);
+                if (!rebowl) { state.balls++; state.bowler.balls++; state.partnership.balls++; }
+            } else if (delivery === 'nb') {
+                state.extras.nb++; state.score += 1 + runsCompleted; 
+                state.striker.runs += runsCompleted; state.striker.balls++; state.bowler.runs += 1 + runsCompleted;
+                state.partnership.runs += 1 + runsCompleted; state.partnership.balls++;
+                if (runsCompleted === 4) state.striker.fours++; if (runsCompleted === 6) state.striker.sixes++;
+                checkMilestones();
+                state.currentOverHistory.push(`W(nb)`);
+                if (!rebowl) { state.balls++; state.bowler.balls++; }
+            } else {
+                state.score += runsCompleted; state.striker.runs += runsCompleted; state.striker.balls++; 
+                state.bowler.runs += runsCompleted; state.balls++; state.bowler.balls++;
+                state.partnership.runs += runsCompleted; state.partnership.balls++;
+                if (runsCompleted === 4) state.striker.fours++; if (runsCompleted === 6) state.striker.sixes++;
+                checkMilestones();
+                state.currentOverHistory.push(`W`);
+            }
+            if (runsCompleted % 2 !== 0) swapLogic();
+        } else if (!isRetired) {
+            state.balls++; state.striker.balls++; state.bowler.balls++; state.partnership.balls++;
+            state.currentOverHistory.push('W');
+        }
+
+        if (!isRetired) {
+            state.wickets++;
+            if (['bowled', 'caught', 'stumped', 'hit_wicket'].includes(type)) state.bowler.wickets++;
+        }
+        
+        let duckStatus = "";
+        if (!isRetired && outBatter.runs === 0) {
+            if (isRunOut && outBatter.balls === 0) duckStatus = "duck";
+            else duckStatus = (outBatter.balls === 1 && delivery === 'legal') ? "golden" : "duck";
+        }
+        
+        updateBestPartnership();
+        
+        state.matchLog.push({
+            batter: outBatter.name, runs: outBatter.runs, balls: outBatter.balls, beers: outBatter.beers || 0,
+            fours: outBatter.fours || 0, sixes: outBatter.sixes || 0, duck: duckStatus,
+            method: type.replace('_', ' ').toUpperCase(), teamScore: state.score, teamWickets: state.wickets, over: `${Math.floor(state.balls/6)}.${state.balls%6}`
+        });
+
+        state.playerStatus[outBatter.name] = isRetired ? 'retired' : 'out';
+        state.partnership = { runs: 0, balls: 0 };
+
+        checkAndAddPlayer(newBatterName, 'bat');
+        state.playerStatus[newBatterName] = 'batting';
+        
+        let newBatterObj = { name: newBatterName, runs: 0, balls: 0, beers: 0, fours: 0, sixes: 0, milestones: [] };
+        if (outBatter === state.striker) state.striker = newBatterObj; else state.nonStriker = newBatterObj;
+        
+        syncBowlerStats();
+        closeModal('modal-wicket');
+        saveState(); renderUI(); checkMatchEnd();
+        
+        if (!isRetired) { 
+            let checkBall = delivery === 'legal' || !rebowl;
+            checkLimits(); checkOver(checkBall); 
+        }
+        showUndoToast(isRetired ? "Retirement logged" : "Wicket logged", true);
+    }
+
+    function undoLast() {
+      if (isSpectateMode) return;
+      triggerHaptic();
+      if (state.history && state.history.length > 0) { 
+        const prevHistory = state.history; const previousState = prevHistory.pop();
+        state = applyStateDefaults(previousState); state.history = prevHistory; 
+        saveState(); renderUI(); 
+      } else { customAlert("Nothing left to rewind!"); }
+    }
+
+    function promptAddPlayer(role) {
+        if (isSpectateMode) return;
+        const otherRoster = role === 'bat' ? state.bowlingRoster : state.battingRoster;
+        const thisRoster = role === 'bat' ? state.battingRoster : state.bowlingRoster;
+        const unassigned = getSavedPlayers().filter(p =>
+            !otherRoster.some(x => x.toLowerCase() === p.toLowerCase()) &&
+            !thisRoster.some(x => x.toLowerCase() === p.toLowerCase())
+        );
+        let chipsHtml = getSavedPlayersChipsHtml('input-gen-0', unassigned);
+        customInput(role === 'bat' ? "Add Batter to Team" : "Add Bowler to Team", [{label: "Player Name", placeholder: "Name"}], (vals) => {
+            const raw = (vals[0] || "").trim();
+            if (!raw) return;
+            resolveNewPlayerWithDuplicateCheck(
+                raw,
+                (finalName) => {
+                    if (otherRoster.some(p => p.toLowerCase() === finalName.toLowerCase())) {
+                        customAlert(`${escapeHtml(finalName)} is already on the other team in this match!`);
+                        return;
+                    }
+                    checkAndAddPlayer(finalName, role);
+                    saveState(); renderUI();
+                },
+                () => { promptAddPlayer(role); }
+            );
+        }, chipsHtml);
+    }
+    
+    function checkAndAddPlayer(name, role) {
+      if (!name || name.trim() === "") return;
+      name = name.trim();
+      addSavedPlayerSilent(name);
+      
+      let existingBat = state.battingRoster.find(p => p.toLowerCase() === name.toLowerCase());
+      if (role === 'bat' && !existingBat) { state.battingRoster.push(name); state.playerStatus[name] = 'available'; }
+      
+      let existingBowl = state.bowlingRoster.find(p => p.toLowerCase() === name.toLowerCase());
+      if (role === 'bowl' && !existingBowl) { state.bowlingRoster.push(name); state.bowlerStats[name] = {balls:0,runs:0,wickets:0}; }
+    }
+
+    function updateRosterName(role, index, newName, oldName) {
+      if (!newName || newName.trim() === "") return;
+      newName = newName.trim();
+      addSavedPlayerSilent(newName);
+      if (role === 'bat') {
+        state.battingRoster[index] = newName;
+        if (state.striker.name === oldName) state.striker.name = newName;
+        if (state.nonStriker.name === oldName) state.nonStriker.name = newName;
+        if (state.playerStatus[oldName]) { state.playerStatus[newName] = state.playerStatus[oldName]; delete state.playerStatus[oldName]; } 
+        else { state.playerStatus[newName] = 'available'; }
+      } else {
+        state.bowlingRoster[index] = newName;
+        if (state.bowler.name === oldName) state.bowler.name = newName;
+        if (state.bowlerStats[oldName]) { state.bowlerStats[newName] = state.bowlerStats[oldName]; delete state.bowlerStats[oldName]; }
+      }
+      saveState(); renderUI();
+    }
+
+    function updateSettings() {
+      state.settings.maxOvers = parseInt(document.getElementById('setting-max-overs').value) || 0;
+      state.settings.maxBallsPerBatter = parseInt(document.getElementById('setting-max-balls').value) || 0;
+      state.settings.rebowlExtras = document.getElementById('setting-rebowl').checked;
+      saveState(); renderUI(); checkMatchEnd();
+    }
+
+    function promptWipeAllStats() {
+        customConfirm("Wipe ALL past matches and reset every player's career stats back to 0? Your saved Player Cards will be kept.", () => {
+            archiveDbRef.remove().then(() => {
+                archivedMatchesData = null;
+                cachedCareerStats = {};
+                renderArchives(null);
+                if (!document.getElementById('modal-leaderboard').classList.contains('hidden')) {
+                    renderLeaderboard(document.getElementById('leaderboard-metric').value || 'runs');
+                }
+                showUndoToast("All stats wiped to 0!", false);
+            }).catch(err => customAlert("Failed to wipe stats: " + err.message));
+        });
+    }
+
+    // ==========================================
+    // 6. UI RENDERING & SCORECARD
+    // ==========================================
+    function getCRR() { return state.balls === 0 ? "0.00" : (state.score / (state.balls / 6)).toFixed(2); }
+    function getRRR() {
+        if (state.target === 0 || !state.settings.maxOvers) return "-";
+        const ballsLeft = (state.settings.maxOvers * 6) - state.balls;
+        if (ballsLeft <= 0) return "-";
+        return (Math.max(0, state.target - state.score) / (ballsLeft / 6)).toFixed(2);
+    }
+
+    function safeSetValue(id, val) {
+        const el = document.getElementById(id);
+        if (el && document.activeElement !== el && (el.type === 'text' || el.type === 'number')) el.value = val;
+    }
+
+    function renderUI() {
+      const isComplete = state.status === 'complete';
+      const banner = document.getElementById('match-result-banner');
+      if (isComplete) {
+          banner.classList.remove('hidden'); document.getElementById('match-result-text').innerText = state.matchResult;
+          document.getElementById('score-container').classList.add('opacity-50', 'pointer-events-none');
+          document.getElementById('pitch-container').classList.add('opacity-50', 'pointer-events-none');
+      } else {
+          banner.classList.add('hidden');
+          document.getElementById('score-container').classList.remove('opacity-50', 'pointer-events-none');
+          document.getElementById('pitch-container').classList.remove('opacity-50', 'pointer-events-none');
+      }
+
+      document.getElementById('main-score').innerHTML = `${state.score}<span class="text-3xl text-carlson-charcoal">/${state.wickets}</span>`;
+      document.getElementById('innings-badge').innerText = `Inn ${state.innings || 1}`;
+      document.getElementById('btn-end-innings').innerText = (state.innings || 1) >= 2 ? "+ Add Innings" : "End Innings";
+      document.getElementById('main-overs').innerText = `${Math.floor(state.balls / 6)}.${state.balls % 6}`;
+      document.getElementById('main-crr').innerText = getCRR();
+      document.getElementById('pitch-partnership').innerText = `${state.partnership.runs} (${state.partnership.balls})`;
+      
+      const targetEl = document.getElementById('target-display');
+      if (state.target > 0) { 
+          targetEl.classList.remove('hidden'); document.getElementById('main-target').innerText = state.target;
+          if (state.settings.maxOvers > 0) { document.getElementById('main-rrr-container').classList.remove('hidden'); document.getElementById('main-rrr').innerText = getRRR(); } 
+          else { document.getElementById('main-rrr-container').classList.add('hidden'); }
+      } else { targetEl.classList.add('hidden'); }
+
+      safeSetValue('batting-team', state.battingTeamName || ""); safeSetValue('bowling-team', state.bowlingTeamName || "");
+      safeSetValue('setting-max-overs', state.settings.maxOvers || ""); safeSetValue('setting-max-balls', state.settings.maxBallsPerBatter || "");
+      document.getElementById('setting-rebowl').checked = state.settings.rebowlExtras !== false;
+      
+      safeSetValue('striker-name', state.striker.name || ""); safeSetValue('nonstriker-name', state.nonStriker.name || "");
+      safeSetValue('bowler-name', state.bowler.name || "");
+      
+      document.getElementById('striker-runs').innerText = state.striker.runs || 0;
+      document.getElementById('striker-balls').innerText = state.striker.balls || 0;
+      document.getElementById('striker-beers').innerText = state.striker.beers ? '🍺'.repeat(state.striker.beers) : '';
+      document.getElementById('striker-milestones').innerText = state.striker.milestones?.length ? '🔥'.repeat(state.striker.milestones.length) : '';
+      
+      document.getElementById('nonstriker-runs').innerText = state.nonStriker.runs || 0;
+      document.getElementById('nonstriker-balls').innerText = state.nonStriker.balls || 0;
+      document.getElementById('nonstriker-beers').innerText = state.nonStriker.beers ? '🍺'.repeat(state.nonStriker.beers) : '';
+      document.getElementById('nonstriker-milestones').innerText = state.nonStriker.milestones?.length ? '🔥'.repeat(state.nonStriker.milestones.length) : '';
+      
+      document.getElementById('bowler-runs').innerText = state.bowler.runs || 0;
+      document.getElementById('bowler-wickets').innerText = state.bowler.wickets || 0;
+      document.getElementById('bowler-overs').innerText = `${Math.floor((state.bowler.balls||0) / 6)}.${(state.bowler.balls||0) % 6}`;
+      document.getElementById('over-tracker').innerText = (state.currentOverHistory || []).join(' ');
+
+      const activeEl = document.activeElement;
+      const isRosterFocused = activeEl && (activeEl.classList.contains('bat-roster-input') || activeEl.classList.contains('bowl-roster-input'));
+
+      if (!isRosterFocused) {
+          document.getElementById('batting-roster-list').innerHTML = (state.battingRoster || []).map((p, index) => {
+            const outStatus = (state.playerStatus[p] === 'out' || state.playerStatus[p] === 'retired') ? ` (${state.playerStatus[p]})` : '';
+            return `<input type="text" class="w-full bg-transparent font-bold border-b border-dashed border-carlson-gray2 focus:outline-none truncate bat-roster-input text-carlson-charcoal" data-index="${index}" value="${escapeHtml(p + outStatus)}">`;
+          }).join('');
+          
+          document.getElementById('bowling-roster-list').innerHTML = (state.bowlingRoster || []).map((p, index) => 
+            `<input type="text" class="w-full bg-transparent font-bold border-b border-dashed border-carlson-gray2 focus:outline-none truncate bowl-roster-input text-carlson-charcoal" data-index="${index}" value="${escapeHtml(p)}">`
+          ).join('');
+
+          document.querySelectorAll('.bat-roster-input').forEach(input => {
+              input.addEventListener('change', (e) => { updateRosterName('bat', parseInt(e.target.dataset.index), e.target.value.replace(/\s*\(.*\)$/, ''), state.battingRoster[e.target.dataset.index]); });
+          });
+          document.querySelectorAll('.bowl-roster-input').forEach(input => {
+              input.addEventListener('change', (e) => { updateRosterName('bowl', parseInt(e.target.dataset.index), e.target.value, state.bowlingRoster[e.target.dataset.index]); });
+          });
+      }
+
+      applyModeUI();
+    }
+
+    function buildInningScorecardHTML(inningName, data) {
+        if (!data) return "";
+        let html = `<h4 class="font-black text-carlson-maroon uppercase tracking-wide border-b-2 border-carlson-gray2 pb-1 mb-2 mt-4 first:mt-0">${inningName} - ${escapeHtml(data.battingTeamName || '')}</h4>`;
+        html += `<div class="font-bold text-2xl mb-4">${data.score || 0}/${data.wickets || 0} <span class="text-sm font-normal text-carlson-gray2">(${Math.floor((data.balls||0)/6)}.${(data.balls||0)%6} Overs)</span></div>`;
+        
+        html += `<h5 class="font-black text-xs uppercase text-carlson-gray2 mb-1">Batters</h5>`;
+        html += `<div class="mb-3 text-sm font-bold flex flex-col gap-1">`;
+        (data.matchLog || []).forEach(log => {
+            const bStr = log.beers ? ` <span class="explainer-icon cursor-pointer" data-explain="lbw" title="LBW Beers">${'🍺'.repeat(log.beers)} LBW</span>` : '';
+            const dStr = log.duck === 'golden' ? ' <span class="explainer-icon cursor-pointer" data-explain="golden" title="Golden Duck">🦆 Golden</span>' : (log.duck === 'duck' ? ' <span class="explainer-icon cursor-pointer" data-explain="duck" title="Duck">🦆</span>' : '');
+            const bnd = (log.fours || log.sixes) ? ` <span class="text-xs text-carlson-gray2 font-normal">[4s:${log.fours||0} 6s:${log.sixes||0}]</span>` : '';
+            html += `<div>${escapeHtml(log.batter)}: <span class="text-carlson-maroon">${log.runs}</span> <span class="text-carlson-gray2 font-normal">(${log.balls})</span>${bStr}${dStr}${bnd} <span class="text-xs font-normal italic ml-1">- ${escapeHtml(log.method)}</span></div>`;
+        });
+        [data.striker, data.nonStriker].forEach(b => {
+            if(b && b.name) {
+                const bStr = b.beers ? ` <span class="explainer-icon cursor-pointer" data-explain="lbw" title="LBW Beers">${'🍺'.repeat(b.beers)} LBW</span>` : '';
+                const bnd = (b.fours || b.sixes) ? ` <span class="text-xs text-carlson-gray2 font-normal">[4s:${b.fours||0} 6s:${b.sixes||0}]</span>` : '';
+                html += `<div>${escapeHtml(b.name)}: <span class="text-carlson-maroon">${b.runs}</span> <span class="text-carlson-gray2 font-normal">(${b.balls})</span>${bStr}${bnd} <span class="text-xs font-normal italic ml-1">- Not Out</span></div>`;
+            }
+        });
+        html += `</div>`;
+        
+        if (data.extras) {
+            const exTotal = (data.extras.wd||0) + (data.extras.nb||0) + (data.extras.b||0) + (data.extras.lb||0);
+            html += `<div class="text-xs font-bold text-carlson-gray2 mb-2">Extras: ${exTotal} (${data.extras.wd||0}WD, ${data.extras.nb||0}NB, ${data.extras.b||0}B, ${data.extras.lb||0}LB)</div>`;
+        }
+        if (data.bestPartnership && data.bestPartnership.runs > 0) {
+            html += `<div class="text-xs font-bold text-carlson-gray2 mb-4">Best Partnership: ${data.bestPartnership.runs} (${data.bestPartnership.balls}) - ${escapeHtml(data.bestPartnership.batters)}</div>`;
+        }
+        if (data.matchLog && data.matchLog.length > 0) {
+            html += `<h5 class="font-black text-xs uppercase text-carlson-gray2 mb-1">Fall of Wickets</h5>`;
+            const fow = data.matchLog.filter(l => l.method !== 'RETIRED' && l.teamScore !== undefined).map(l => `${l.teamScore}/${l.teamWickets} (${l.over})${l.duck==='golden'?' 🦆 Golden':(l.duck==='duck'?' 🦆':'')}`).join(', ');
+            html += `<div class="text-xs font-bold mb-4">${fow || 'None'}</div>`;
+        }
+        if (data.bowlerStats && Object.keys(data.bowlerStats).length > 0) {
+            html += `<h5 class="font-black text-xs uppercase text-carlson-gray2 mb-1">Bowling</h5>`;
+            html += `<div class="text-sm font-bold flex flex-col gap-1 mb-2">`;
+            for (const [bw, stats] of Object.entries(data.bowlerStats)) {
+                html += `<div>${escapeHtml(bw)}: ${Math.floor((stats.balls||0)/6)}.${(stats.balls||0)%6} - ${stats.runs||0} - <span class="text-carlson-maroon">${stats.wickets||0}</span></div>`;
+            }
+            html += `</div>`;
+        }
+        return html;
+    }
+
+    function buildScorecardText(targetState = state) {
+        const buildInningText = (name, data) => {
+            if (!data) return "";
+            let txt = `${name} - ${data.battingTeamName || ''}\n${data.score || 0}/${data.wickets || 0} (${Math.floor((data.balls||0)/6)}.${(data.balls||0)%6} Ov)\n\n`;
+            (data.matchLog || []).forEach(log => { 
+                const bStr = log.beers ? ` ${'🍺'.repeat(log.beers)} LBW` : '';
+                const dStr = log.duck === 'golden' ? ' 🦆 Golden' : (log.duck === 'duck' ? ' 🦆' : '');
+                const bnd = (log.fours || log.sixes) ? ` [4s:${log.fours||0} 6s:${log.sixes||0}]` : '';
+                txt += `${log.batter}: ${log.runs} (${log.balls})${bStr}${dStr}${bnd} - ${log.method}\n`; 
+            });
+            [data.striker, data.nonStriker].forEach(b => {
+                if(b && b.name) {
+                    const bStr = b.beers ? ` ${'🍺'.repeat(b.beers)} LBW` : '';
+                    const bnd = (b.fours || b.sixes) ? ` [4s:${b.fours||0} 6s:${b.sixes||0}]` : '';
+                    txt += `${b.name}: ${b.runs} (${b.balls})${bStr}${bnd} - Not Out\n`;
+                }
+            });
+            
+            if (data.extras) {
+                const exTotal = (data.extras.wd||0) + (data.extras.nb||0) + (data.extras.b||0) + (data.extras.lb||0);
+                txt += `\nExtras: ${exTotal} (${data.extras.wd||0}WD, ${data.extras.nb||0}NB, ${data.extras.b||0}B, ${data.extras.lb||0}LB)\n`;
+            }
+            if (data.bestPartnership && data.bestPartnership.runs > 0) {
+                txt += `Best Partnership: ${data.bestPartnership.runs} (${data.bestPartnership.balls}) - ${data.bestPartnership.batters}\n`;
+            }
+            if (data.matchLog && data.matchLog.length > 0) {
+                const fow = data.matchLog.filter(l => l.method !== 'RETIRED' && l.teamScore !== undefined).map(l => `${l.teamScore}/${l.teamWickets} (${l.over})${l.duck==='golden'?' 🦆 Golden':(l.duck==='duck'?' 🦆':'')}`).join(', ');
+                txt += `Fall of Wickets: ${fow || 'None'}\n`;
+            }
+            if(data.bowlerStats && Object.keys(data.bowlerStats).length > 0) {
+                txt += `\nBOWLING:\n`;
+                for (const [bw, stats] of Object.entries(data.bowlerStats)) {
+                    txt += `${bw}: ${Math.floor((stats.balls||0)/6)}.${(stats.balls||0)%6} - ${stats.runs||0} - ${stats.wickets||0}W\n`;
+                }
+            }
+            return txt + "\n----------------\n\n";
+        };
+        
+        let out = `SCORECARD\n`;
+        if (targetState.target > 0) out += `Target: ${targetState.target}\n`;
+        if (targetState.matchResult) out += `Result: ${targetState.matchResult}\n`;
+        out += `\n`;
+        const completed = getCompletedInningsList(targetState);
+        completed.forEach((inn, idx) => {
+            out += buildInningText(`INNINGS ${inn.inningsNumber || (idx + 1)}`, inn);
+        });
+        out += buildInningText(`INNINGS ${targetState.innings || (completed.length + 1)}`, targetState);
+        return out.trim();
+    }
+
+    async function shareScorecard() {
+        const txt = buildScorecardText(viewingScorecardState || state);
+        if (navigator.share) {
+            try { await navigator.share({ title: 'Scorebook Summary', text: txt }); } catch (err) {}
+        } else {
+            try { await navigator.clipboard.writeText(txt); customAlert("Scorecard copied to clipboard!"); } 
+            catch (e) { customAlert("Failed to copy scorecard."); }
+        }
+    }
+
+    function toggleScorecard(customState = null) {
+      const targetState = customState || state;
+      viewingScorecardState = targetState;
+      let html = "";
+      const completed = getCompletedInningsList(targetState);
+      completed.forEach((inn, idx) => {
+          html += buildInningScorecardHTML(`Innings ${inn.inningsNumber || (idx + 1)}`, inn);
+      });
+      html += buildInningScorecardHTML(`Innings ${targetState.innings || (completed.length + 1)}`, targetState);
+      
+      let headerHtml = "";
+      if (targetState.target > 0) headerHtml += `<div class="font-bold text-sm text-carlson-maroon mb-1">Target: ${targetState.target}</div>`;
+      if (targetState.matchResult) headerHtml += `<div class="font-black text-carlson-charcoal mb-4">${escapeHtml(targetState.matchResult)}</div>`;
+
+      document.getElementById('scorecard-content').innerHTML = headerHtml + html;
+      openModal('modal-scorecard');
+    }
+
+    // ==========================================
+    // 7. LIFELONG CAREER STATS, PLAYER CARDS & MERGE
+    // ==========================================
+    function computeCareerStats() {
+        let stats = {};
+        const getSt = (n) => {
+            if (!n || typeof n !== 'string') return null;
+            let key = n.trim().toLowerCase();
+            if (!key || /^batter \d+$/.test(key) || /^bowler \d+$/.test(key)) return null;
+            if (!stats[key]) {
+                stats[key] = {
+                    key, name: n.trim(),
+                    inns: 0, notOuts: 0, runs: 0, batBalls: 0, fours: 0, sixes: 0, ducks: 0, beers: 0, highScore: 0, highScoreNO: false,
+                    bowlBalls: 0, bowlRuns: 0, wickets: 0, bestWkts: 0, bestRuns: 9999,
+                    teams: new Set(), matchesSet: new Set(), matchHistory: []
+                };
+            }
+            return stats[key];
+        };
+
+        // Ensure every saved player card exists in stats even with 0 matches
+        getSavedPlayers().forEach(p => getSt(p));
+
+        if (archivedMatchesData) {
+            const sortedMatches = Object.values(archivedMatchesData).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+            sortedMatches.forEach(m => {
+                const md = m && m.matchData;
+                if (!md) return;
+                const matchKey = m.timestamp || m.date || Math.random();
+                const matchDate = m.date || 'Past Match';
+
+                const processInnings = (inn) => {
+                    if (!inn) return;
+                    const batTeam = inn.battingTeamName || '';
+                    const bowlTeam = inn.bowlingTeamName || '';
+
+                    const recordBat = (name, r, b, f, s, beers, isOut, duck) => {
+                        let st = getSt(name);
+                        if (!st) return;
+                        if (b === 0 && r === 0 && !isOut && beers === 0) return;
+                        st.inns++;
+                        if (!isOut) st.notOuts++;
+                        st.runs += r; st.batBalls += b; st.fours += f; st.sixes += s; st.beers += beers;
+                        if (duck === 'duck' || duck === 'golden') st.ducks++;
+                        if (r > st.highScore || (r === st.highScore && !isOut)) { st.highScore = r; st.highScoreNO = !isOut; }
+                        if (batTeam) st.teams.add(batTeam);
+                        st.matchesSet.add(matchKey);
+                        st.matchHistory.push({ date: matchDate, team: batTeam, vs: bowlTeam, bat: `${r}${isOut?'':'*'} (${b})${beers?' '+'🍺'.repeat(beers):''}`, bowl: null });
+                    };
+
+                    (inn.matchLog || []).forEach(log => {
+                        const isOut = (log.method || '').toUpperCase() !== 'RETIRED';
+                        recordBat(log.batter, log.runs||0, log.balls||0, log.fours||0, log.sixes||0, log.beers||0, isOut, log.duck);
+                    });
+                    if (inn.striker && inn.striker.name) {
+                        recordBat(inn.striker.name, inn.striker.runs||0, inn.striker.balls||0, inn.striker.fours||0, inn.striker.sixes||0, inn.striker.beers||0, false, '');
+                    }
+                    if (inn.nonStriker && inn.nonStriker.name) {
+                        recordBat(inn.nonStriker.name, inn.nonStriker.runs||0, inn.nonStriker.balls||0, inn.nonStriker.fours||0, inn.nonStriker.sixes||0, inn.nonStriker.beers||0, false, '');
+                    }
+
+                    if (inn.bowlerStats) {
+                        Object.entries(inn.bowlerStats).forEach(([bw, s]) => {
+                            let st = getSt(bw);
+                            if (!st) return;
+                            const bBalls = s.balls || 0, bRuns = s.runs || 0, bWkts = s.wickets || 0;
+                            if (bBalls === 0 && bRuns === 0 && bWkts === 0) return;
+                            st.bowlBalls += bBalls; st.bowlRuns += bRuns; st.wickets += bWkts;
+                            if (bWkts > st.bestWkts || (bWkts === st.bestWkts && bRuns < st.bestRuns)) {
+                                st.bestWkts = bWkts; st.bestRuns = bRuns;
+                            }
+                            if (bowlTeam) st.teams.add(bowlTeam);
+                            st.matchesSet.add(matchKey);
+                            const ovStr = `${Math.floor(bBalls/6)}.${bBalls%6}`;
+                            const existingEntry = st.matchHistory.find(h => h.date === matchDate && h.team === bowlTeam && !h.bowl);
+                            if (existingEntry) existingEntry.bowl = `${bWkts}/${bRuns} (${ovStr})`;
+                            else st.matchHistory.push({ date: matchDate, team: bowlTeam, vs: batTeam, bat: null, bowl: `${bWkts}/${bRuns} (${ovStr})` });
+                        });
+                    }
+                };
+
+                getCompletedInningsList(md).forEach(processInnings);
+                processInnings(md);
+            });
+        }
+
+        Object.values(stats).forEach(s => {
+            s.matches = s.matchesSet.size;
+            const outs = s.inns - s.notOuts;
+            s.batAvg = outs > 0 ? (s.runs / outs) : (s.runs > 0 ? s.runs : 0);
+            s.batAvgDisp = outs > 0 ? s.batAvg.toFixed(1) : (s.runs > 0 ? s.runs.toFixed(1) + '*' : '-');
+            s.batSR = s.batBalls > 0 ? ((s.runs / s.batBalls) * 100).toFixed(1) : '-';
+            s.econ = s.bowlBalls > 0 ? (s.bowlRuns / (s.bowlBalls / 6)) : 999;
+            s.econDisp = s.bowlBalls > 0 ? s.econ.toFixed(2) : '-';
+            s.bowlAvgDisp = s.wickets > 0 ? (s.bowlRuns / s.wickets).toFixed(1) : '-';
+            s.bowlSRDisp = s.wickets > 0 ? (s.bowlBalls / s.wickets).toFixed(1) : '-';
+            s.bestDisp = (s.bowlBalls > 0 || s.wickets > 0) ? `${s.bestWkts}/${s.bestRuns === 9999 ? 0 : s.bestRuns}` : '-';
+        });
+
+        cachedCareerStats = stats;
+        return stats;
+    }
+
+    function showLeaderboard() {
+        computeCareerStats();
+        renderLeaderboard(document.getElementById('leaderboard-metric').value || 'runs');
+        openModal('modal-leaderboard');
+    }
+
+    function renderLeaderboard(metric) {
+        const stats = computeCareerStats();
+        let arr = Object.values(stats);
+
+        if (metric === 'econ') {
+            arr = arr.filter(s => s.bowlBalls >= 6);
+            arr.sort((a, b) => a.econ - b.econ || b.wickets - a.wickets);
+        } else if (metric === 'batAvg') {
+            arr = arr.filter(s => s.inns > 0 && s.runs > 0);
+            arr.sort((a, b) => b.batAvg - a.batAvg || b.runs - a.runs);
+        } else {
+            arr = arr.filter(s => s[metric] > 0);
+            arr.sort((a, b) => b[metric] - a[metric] || b.matches - a.matches);
+        }
+
+        arr = arr.slice(0, 10);
+
+        let html = arr.length ? arr.map((s, i) => {
+            let valDisp = s[metric];
+            if (metric === 'batAvg') valDisp = s.batAvgDisp;
+            if (metric === 'econ') valDisp = s.econDisp;
+            return `
+                <button type="button" class="leaderboard-player-row w-full text-left flex justify-between items-center bg-white p-2.5 rounded border-2 border-carlson-gray2 shadow-sm active:translate-y-0.5" data-player-key="${escapeHtml(s.key)}">
+                    <div class="font-bold text-carlson-charcoal truncate">
+                        <span class="text-carlson-gray2 w-6 inline-block shrink-0">${i+1}.</span>
+                        <span class="underline">${escapeHtml(s.name)}</span>
+                        <span class="text-xs font-normal text-carlson-gray2 ml-1">(${s.matches}m)</span>
+                    </div>
+                    <div class="font-black text-carlson-maroon shrink-0 pl-2">${valDisp}</div>
+                </button>
+            `;
+        }).join('') : `<div class="text-sm italic text-carlson-gray2">No data yet for this stat.</div>`;
+        
+        document.getElementById('leaderboard-list').innerHTML = html;
+    }
+
+    function openPlayerProfile(playerKey) {
+        const stats = computeCareerStats();
+        const s = stats[playerKey];
+        if (!s) return;
+        document.getElementById('profile-player-name').innerText = s.name;
+
+        const teamsList = Array.from(s.teams).map(t => `<span class="bg-carlson-beige border border-carlson-gray2 px-2 py-0.5 rounded text-xs font-bold">${escapeHtml(t)}</span>`).join(' ');
+        const bowlOv = `${Math.floor(s.bowlBalls/6)}.${s.bowlBalls%6}`;
+
+        let html = `
+            <div>
+                <div class="text-xs font-black uppercase text-carlson-gray2 mb-1">Player Card (${s.matches} Matches)</div>
+                <div class="flex flex-wrap gap-1">${teamsList || '<span class="text-xs italic text-carlson-gray2">No matches played yet</span>'}</div>
+            </div>
+
+            <div class="bg-carlson-beige p-3 rounded border border-carlson-gray2">
+                <h4 class="font-black text-xs uppercase text-carlson-maroon mb-2">🏏 Batting</h4>
+                <div class="grid grid-cols-3 gap-2 text-center text-xs font-bold">
+                    <div class="bg-white p-1.5 rounded border border-carlson-gray2"><div class="text-carlson-gray2">Runs</div><div class="text-base font-black text-carlson-maroon">${s.runs}</div></div>
+                    <div class="bg-white p-1.5 rounded border border-carlson-gray2"><div class="text-carlson-gray2">Avg</div><div class="text-base font-black">${s.batAvgDisp}</div></div>
+                    <div class="bg-white p-1.5 rounded border border-carlson-gray2"><div class="text-carlson-gray2">SR</div><div class="text-base font-black">${s.batSR}</div></div>
+                    <div class="bg-white p-1.5 rounded border border-carlson-gray2"><div class="text-carlson-gray2">High</div><div class="text-sm font-black">${s.highScore}${s.highScoreNO?'*':''}</div></div>
+                    <div class="bg-white p-1.5 rounded border border-carlson-gray2"><div class="text-carlson-gray2">4s / 6s</div><div class="text-sm font-black">${s.fours} / ${s.sixes}</div></div>
+                    <div class="bg-white p-1.5 rounded border border-carlson-gray2"><div class="text-carlson-gray2">🦆 / 🍺</div><div class="text-sm font-black">${s.ducks} / ${s.beers}</div></div>
+                </div>
+                <div class="text-xs font-bold text-carlson-gray2 mt-2 text-center">Innings: ${s.inns} • Not Outs: ${s.notOuts} • Balls: ${s.batBalls}</div>
+            </div>
+
+            <div class="bg-carlson-beige p-3 rounded border border-carlson-gray2">
+                <h4 class="font-black text-xs uppercase text-carlson-maroon mb-2">🔴 Bowling</h4>
+                <div class="grid grid-cols-3 gap-2 text-center text-xs font-bold">
+                    <div class="bg-white p-1.5 rounded border border-carlson-gray2"><div class="text-carlson-gray2">Wickets</div><div class="text-base font-black text-carlson-maroon">${s.wickets}</div></div>
+                    <div class="bg-white p-1.5 rounded border border-carlson-gray2"><div class="text-carlson-gray2">Econ</div><div class="text-base font-black">${s.econDisp}</div></div>
+                    <div class="bg-white p-1.5 rounded border border-carlson-gray2"><div class="text-carlson-gray2">Best</div><div class="text-base font-black">${s.bestDisp}</div></div>
+                    <div class="bg-white p-1.5 rounded border border-carlson-gray2"><div class="text-carlson-gray2">Overs</div><div class="text-sm font-black">${bowlOv}</div></div>
+                    <div class="bg-white p-1.5 rounded border border-carlson-gray2"><div class="text-carlson-gray2">Avg</div><div class="text-sm font-black">${s.bowlAvgDisp}</div></div>
+                    <div class="bg-white p-1.5 rounded border border-carlson-gray2"><div class="text-carlson-gray2">SR</div><div class="text-sm font-black">${s.bowlSRDisp}</div></div>
+                </div>
+            </div>
+        `;
+
+        if (s.matchHistory.length > 0) {
+            html += `<div><h4 class="font-black text-xs uppercase text-carlson-gray2 mb-2">Match Log</h4><div class="flex flex-col gap-1.5 text-xs font-bold">`;
+            s.matchHistory.slice(0, 15).forEach(h => {
+                html += `<div class="bg-carlson-beige p-2 rounded border border-carlson-gray2 flex justify-between items-center gap-2">
+                    <div class="truncate"><span class="text-carlson-gray2">${escapeHtml(h.date)}</span><br>${escapeHtml(h.team)}</div>
+                    <div class="text-right shrink-0">${h.bat ? `🏏 ${h.bat}` : ''}${h.bat && h.bowl ? '<br>' : ''}${h.bowl ? `🔴 ${h.bowl}` : ''}</div>
+                </div>`;
+            });
+            html += `</div></div>`;
+        }
+
+        document.getElementById('profile-content').innerHTML = html;
+        openModal('modal-player-profile');
+    }
+
+    // --- Merge Duplicate Players ---
+    function openMergeModal() {
+        const stats = computeCareerStats();
+        const nameSet = new Set([...getSavedPlayers(), ...Object.values(stats).map(s => s.name)]);
+        const allNames = Array.from(nameSet).sort((a, b) => a.localeCompare(b));
+        if (allNames.length < 2) {
+            customAlert("Need at least 2 players to merge.");
+            return;
+        }
+        const opts = allNames.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+        document.getElementById('merge-from-select').innerHTML = opts;
+        document.getElementById('merge-to-select').innerHTML = opts;
+        document.getElementById('merge-to-select').selectedIndex = 1;
+        openModal('modal-merge-players');
+    }
+
+    function executeMergePlayers() {
+        const fromName = document.getElementById('merge-from-select').value;
+        const toName = document.getElementById('merge-to-select').value;
+        if (!fromName || !toName || fromName.toLowerCase() === toName.toLowerCase()) {
+            customAlert("Please choose two different player names.");
+            return;
+        }
+        customConfirm(`Merge all stats for "${escapeHtml(fromName)}" into "${escapeHtml(toName)}"?`, () => {
+            const fromLow = fromName.toLowerCase();
+
+            const updatedPlayers = getSavedPlayers().map(p => p.toLowerCase() === fromLow ? toName : p);
+            setSavedPlayers(updatedPlayers, true);
+
+            if (archivedMatchesData) {
+                const updates = {};
+                const renameInInnings = (inn) => {
+                    if (!inn) return;
+                    if (inn.striker && inn.striker.name && inn.striker.name.toLowerCase() === fromLow) inn.striker.name = toName;
+                    if (inn.nonStriker && inn.nonStriker.name && inn.nonStriker.name.toLowerCase() === fromLow) inn.nonStriker.name = toName;
+                    (inn.matchLog || []).forEach(l => { if (l.batter && l.batter.toLowerCase() === fromLow) l.batter = toName; });
+                    if (inn.bowlerStats) {
+                        Object.keys(inn.bowlerStats).forEach(bw => {
+                            if (bw.toLowerCase() === fromLow && bw !== toName) {
+                                const oldS = inn.bowlerStats[bw];
+                                const curS = inn.bowlerStats[toName] || { balls: 0, runs: 0, wickets: 0 };
+                                inn.bowlerStats[toName] = { balls: curS.balls + (oldS.balls||0), runs: curS.runs + (oldS.runs||0), wickets: curS.wickets + (oldS.wickets||0) };
+                                delete inn.bowlerStats[bw];
+                            }
+                        });
+                    }
+                };
+                Object.entries(archivedMatchesData).forEach(([id, m]) => {
+                    if (!m || !m.matchData) return;
+                    const copy = JSON.parse(JSON.stringify(m));
+                    if (copy.matchData.innings1Data) renameInInnings(copy.matchData.innings1Data);
+                    if (Array.isArray(copy.matchData.completedInnings)) copy.matchData.completedInnings.forEach(renameInInnings);
+                    renameInInnings(copy.matchData);
+                    updates[id] = copy;
+                });
+                archiveDbRef.update(updates).catch(e => console.error("Merge archive err:", e));
+            }
+
+            closeModal('modal-merge-players');
+            showUndoToast(`Merged ${fromName} → ${toName}`, false);
+        });
+    }
+
+    function renderArchives(data) {
+      const list = document.getElementById('home-archives-list');
+      if (!data) { list.innerHTML = `<p class="text-sm text-carlson-gray2 italic">No past matches found.</p>`; return; }
+      
+      const sortedIds = Object.keys(data).sort((a, b) => (data[b].timestamp || 0) - (data[a].timestamp || 0));
+      list.innerHTML = sortedIds.map(id => {
+        const match = data[id];
+        const tA = escapeHtml(match.teamA || "Team 1"); const tB = escapeHtml(match.teamB || "Team 2");
+        const sA = match.scoreA !== undefined ? match.scoreA : (match.matchData?.target ? match.matchData.target - 1 : 0);
+        const sB = match.scoreB !== undefined ? match.scoreB : (match.score || "DNB");
+        const winA = match.winner === match.teamA ? '🏆' : ''; const winB = match.winner === match.teamB ? '🏆' : '';
+
+        return `
+          <div class="bg-carlson-beige p-3 rounded border border-carlson-gray2 flex justify-between items-center shadow-sm">
+            <div class="w-full pr-2 min-w-0">
+              <div class="text-xs text-carlson-gray2 font-bold mb-2">${escapeHtml(match.date || 'Previous Match')}</div>
+              <div class="flex justify-between items-center mb-1">
+                <div class="text-sm font-black text-carlson-charcoal truncate pr-2">${winA} ${tA}</div>
+                <div class="text-sm font-bold text-carlson-maroon shrink-0">${sA}</div>
+              </div>
+              <div class="flex justify-between items-center">
+                <div class="text-sm font-black text-carlson-charcoal truncate pr-2">${winB} ${tB}</div>
+                <div class="text-sm font-bold text-carlson-maroon shrink-0">${sB} <span class="text-xs font-normal text-carlson-gray2">(${match.oversB || match.overs || '0.0'} Ov)</span></div>
+              </div>
+            </div>
+            <div class="flex flex-col gap-1 shrink-0">
+               <button onclick="viewArchiveScorecard('${id}')" title="View Scorecard" class="bg-white border-2 border-carlson-charcoal text-carlson-charcoal font-black w-8 h-8 rounded flex items-center justify-center shadow-3d pb-0.5 text-xs">📊</button>
+               <button onclick="resumeArchive('${id}')" title="Resume Match" class="bg-white border-2 border-carlson-blue text-carlson-blue font-black w-8 h-8 rounded flex items-center justify-center shadow-3d pb-0.5 text-xs">🔄</button>
+               <button onclick="deleteArchive('${id}')" title="Delete Match" class="bg-white border-2 border-carlson-red text-carlson-red font-black w-8 h-8 rounded flex items-center justify-center shadow-3d pb-0.5 text-xs">X</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function deleteArchive(id) {
+        customConfirm("Permanently delete this archived match?", () => db.ref('archivedMatches/' + id).remove());
+    }
+
+    // Inline name-edit listeners for teams & active players
+    ['batting-team', 'bowling-team', 'striker-name', 'nonstriker-name', 'bowler-name'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('change', (e) => {
+        if (isSpectateMode) return;
+        const val = e.target.value.trim(); if (!val) return;
+        if (id === 'batting-team') { state.battingTeamName = val; saveState(); renderUI(); return; }
+        if (id === 'bowling-team') { state.bowlingTeamName = val; saveState(); renderUI(); return; }
+        let oldName = ""; let role = 'bat';
+        if (id === 'striker-name') { oldName = state.striker.name; state.striker.name = val; }
+        if (id === 'nonstriker-name') { oldName = state.nonStriker.name; state.nonStriker.name = val; }
+        if (id === 'bowler-name') { oldName = state.bowler.name; state.bowler.name = val; role = 'bowl'; }
+        addSavedPlayerSilent(val);
+        let roster = role === 'bat' ? state.battingRoster : state.bowlingRoster;
+        const index = roster.indexOf(oldName);
+        if (index !== -1) {
+            roster[index] = val;
+            if (role === 'bat' && state.playerStatus[oldName]) { state.playerStatus[val] = state.playerStatus[oldName]; delete state.playerStatus[oldName]; }
+            if (role === 'bowl' && state.bowlerStats[oldName]) { state.bowlerStats[val] = state.bowlerStats[oldName]; delete state.bowlerStats[oldName]; }
+        } else {
+            checkAndAddPlayer(val, role);
+            if (role === 'bat') state.playerStatus[val] = 'batting';
+        }
+        saveState(); renderUI();
+      });
+    });
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const countEl = document.getElementById('home-player-count');
+      if (countEl) countEl.innerText = getSavedPlayers().length;
+
+      const container = document.getElementById('game-view');
+      const savedOrder = JSON.parse(localStorage.getItem('layoutOrder'));
+      if (savedOrder && container) {
+        savedOrder.forEach(id => {
+          const el = document.querySelector(`[data-id="${id}"]`);
+          if (el) container.appendChild(el);
+        });
+      }
+      if (container) {
+          sortableInstance = Sortable.create(container, {
+            handle: '.drag-handle', animation: 150, disabled: isSpectateMode,
+            onEnd: function () {
+              const order = Array.from(container.children).map(el => el.getAttribute('data-id')).filter(id => id);
+              localStorage.setItem('layoutOrder', JSON.stringify(order));
+            }
+          });
+      }
+      applyModeUI();
+    });
+
+  </script>
+</body>
+</html>
