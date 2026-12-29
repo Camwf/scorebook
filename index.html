@@ -21,7 +21,7 @@
     For true offline support and app installability, browsers require a separate Service Worker file (sw.js) hosted at the root level alongside this index.html. You cannot register a service worker from a data URI or inline blob.
     The app currently uses localStorage for offline crash-recovery of the active match, but caching the HTML file itself for airplane-mode loading requires a real sw.js file.
   -->
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Scorebook%22%2C%22short_name%22%3A%22Scorebook%22%2C%22display%22%3A%22standalone%22%2C%22theme_color%22%3A%22%23e3ded1%22%2C%22background_color%22%3A%22%23e3ded1%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ctext%20y%3D%22.9em%22%20font-size%3D%2290%22%3E%F0%9F%8F%8F%3C%2Ftext%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22any%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Scorebook%22%2C%22short_name%22%3A%22Scorebook%22%2C%22display%22%3A%22standalone%22%2C%22theme_color%3A%22%23e3ded1%22%2C%22background_color%22%3A%22%23e3ded1%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ctext%20y%3D%22.9em%22%20font-size%3D%2290%22%3E%F0%9F%8F%8F%3C%2Ftext%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22any%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
 
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Pinned Version of SortableJS -->
@@ -159,6 +159,14 @@
       <div class="flex justify-between items-center gap-3 text-sm font-bold text-carlson-charcoal">
         <span class="truncate">👁️ Spectate Mode (Live View)</span>
         <button onclick="toggleMode()" class="bg-white border-2 border-carlson-charcoal px-2.5 py-1 rounded-lg font-black uppercase text-xs shrink-0 shadow-sm active:translate-y-0.5">Umpire →</button>
+      </div>
+    </div>
+
+    <!-- AWAITING NEW BOWLER BANNER -->
+    <div id="awaiting-bowler-banner" class="bg-carlson-maroon text-white rounded-xl px-4 py-3 shadow-3d hidden umpire-only">
+      <div class="flex justify-between items-center gap-3 text-sm font-bold">
+        <span>🔴 End of Over — Select Next Bowler</span>
+        <button onclick="openEndOfOverModal()" class="bg-carlson-mustard text-carlson-charcoal border-2 border-carlson-charcoal px-3 py-1 rounded-lg font-black uppercase text-xs shrink-0">Pick →</button>
       </div>
     </div>
 
@@ -334,6 +342,29 @@
         <p><strong>🔥 Milestones:</strong> Triggers when a batter hits 25, 50, or 100 runs.</p>
         <p><strong>🏃 Retirements:</strong> Retired batters can return later in the innings and resume their exact score.</p>
         <p><strong>👁️ Spectate Mode:</strong> Read-only view so mates on the boundary can't accidentally change the score. Tap the top badge to switch, or tap 🏠 Scorebook to visit the Home Screen.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHUNKY TAP-GRID EXTRAS & CUSTOM RUNS MODAL (NO KEYBOARD!) -->
+  <div id="modal-extra" class="fixed inset-0 bg-black bg-opacity-70 hidden z-[85] flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-carlson-beige rounded-xl p-5 w-full max-w-sm shadow-3d border-2 border-carlson-charcoal relative flex flex-col gap-3">
+      <div class="flex justify-between items-start gap-2">
+        <div>
+          <h2 id="extra-modal-title" class="font-black text-carlson-maroon text-xl uppercase tracking-wide border-b-2 border-carlson-maroon inline-block">Wide</h2>
+          <p id="extra-modal-subtitle" class="text-xs font-bold text-carlson-gray2 mt-1">+1 penalty run — tap additional runs</p>
+        </div>
+        <button onclick="closeModal('modal-extra')" class="text-carlson-charcoal font-black text-lg w-8 h-8 rounded border-2 border-carlson-charcoal flex items-center justify-center bg-white shadow-3d pb-0.5 shrink-0">X</button>
+      </div>
+
+      <!-- NO BALL BAT vs BYES TOGGLE -->
+      <div id="extra-nb-mode-bar" class="hidden grid-cols-2 gap-2 bg-white p-1.5 rounded-lg border-2 border-carlson-gray2">
+        <button type="button" id="nb-mode-bat" onclick="setNoBallMode('bat')" class="py-2 rounded font-black text-xs uppercase bg-carlson-charcoal text-carlson-mustard">🏏 Off Bat</button>
+        <button type="button" id="nb-mode-byes" onclick="setNoBallMode('byes')" class="py-2 rounded font-black text-xs uppercase bg-transparent text-carlson-gray2">🏃 Byes / LB</button>
+      </div>
+
+      <!-- TAP BUTTON GRID -->
+      <div id="extra-buttons-grid" class="grid grid-cols-3 gap-2.5 mt-1">
       </div>
     </div>
   </div>
@@ -602,21 +633,28 @@
     </div>
   </div>
 
-  <!-- OVER MODAL (TEAM-LOCKED) -->
-  <div id="modal-over" class="fixed inset-0 bg-black bg-opacity-70 z-[80] flex items-center justify-center p-4 backdrop-blur-sm hidden overflow-y-auto">
+  <!-- OVER MODAL (LOCKED-IN — NO CANCEL LOOPHOLE!) -->
+  <div id="modal-over" class="fixed inset-0 bg-black bg-opacity-75 z-[80] flex items-center justify-center p-4 backdrop-blur-sm hidden overflow-y-auto">
     <div class="bg-carlson-beige rounded-xl p-6 w-full max-w-sm shadow-3d border-2 border-carlson-charcoal flex flex-col gap-4 my-auto">
-      <h2 class="font-black text-carlson-maroon text-xl uppercase tracking-wide border-b-2 border-carlson-maroon inline-block w-max">End of Over</h2>
+      <div>
+        <h2 class="font-black text-carlson-maroon text-xl uppercase tracking-wide border-b-2 border-carlson-maroon inline-block w-max">End of Over <span id="over-modal-num"></span></h2>
+        <p class="text-xs font-bold text-carlson-gray2 mt-1">Pick the next bowler to start the new over.</p>
+      </div>
+
       <div>
          <label class="font-bold text-xs text-white bg-carlson-maroon px-2 py-0.5 rounded uppercase">Next Bowler (Bowling Team)</label>
-         <select id="over-next-select" class="w-full p-2 mt-2 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal mb-2" onchange="document.getElementById('over-next-input').value=''"></select>
+         <select id="over-next-select" class="w-full p-2.5 mt-2 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal mb-2" onchange="document.getElementById('over-next-input').value=''"></select>
          <div class="text-center font-bold text-xs text-carlson-gray2 mb-2">- OR ADD LATECOMER -</div>
          <input type="text" id="over-next-input" class="w-full p-2 border-2 border-carlson-gray2 rounded font-bold bg-white text-carlson-charcoal" placeholder="Type new bowler name..." oninput="document.getElementById('over-next-select').value=''">
       </div>
       
-      <div class="flex flex-col gap-2 mt-2">
+      <div class="flex flex-col gap-2 mt-1">
          <button onclick="confirmOver()" class="w-full bg-carlson-charcoal text-carlson-mustard font-black py-4 rounded shadow-3d uppercase text-sm">Start Next Over</button>
-         <button onclick="promptEndInningsFromModal('modal-over')" class="w-full bg-carlson-gray2 text-white font-bold py-2 rounded shadow-3d uppercase text-sm">End Innings Here</button>
-         <button onclick="closeModal('modal-over')" class="w-full bg-white border-2 border-carlson-gray2 text-carlson-charcoal font-bold py-2 rounded shadow-sm uppercase text-sm mt-1">Cancel</button>
+         <button id="btn-repeat-bowler" onclick="letSameBowlerContinue()" class="w-full bg-white text-carlson-maroon font-black py-3 rounded shadow-3d uppercase text-xs">+ Let Current Bowler Bowl Another Over</button>
+         <div class="grid grid-cols-2 gap-2 mt-1">
+           <button onclick="undoFromOverModal()" class="bg-white border-2 border-carlson-pink text-carlson-charcoal font-black py-2 rounded shadow-sm uppercase text-xs">Rewind Ball ↺</button>
+           <button onclick="promptEndInningsFromModal('modal-over')" class="bg-carlson-gray2 text-white font-bold py-2 rounded shadow-sm uppercase text-xs">End Innings</button>
+         </div>
       </div>
     </div>
   </div>
@@ -736,6 +774,9 @@
         localStorage.setItem('scorebookMode', 'umpire');
         clearSpectateQueryParam();
         applyModeUI();
+        if (state && state.awaitingNewBowler && state.status !== 'complete') {
+            openEndOfOverModal();
+        }
     }
 
     function goHomeView() {
@@ -751,6 +792,9 @@
         document.getElementById('home-view').classList.add('hidden');
         document.getElementById('game-view').classList.remove('hidden');
         renderUI();
+        if (!isSpectateMode && state.awaitingNewBowler && state.status !== 'complete') {
+            openEndOfOverModal();
+        }
     }
 
     function updateHomeLiveBanner() {
@@ -776,6 +820,7 @@
         const pitchGrid = document.getElementById('pitch-batters-grid');
         const teamsBox = document.getElementById('overview-teams-box');
         const pitchHeader = document.getElementById('pitch-header-bar');
+        const awaitingBanner = document.getElementById('awaiting-bowler-banner');
 
         if (isSpectateMode) {
             modeBtn.innerText = "👁️ Spectate";
@@ -783,13 +828,13 @@
             banner.classList.remove('hidden');
             if (settingsBtn) settingsBtn.classList.add('hidden');
             if (bannerBtns) bannerBtns.classList.add('hidden');
-            // Fix cramped left-side layout when middle swap button is hidden!
             if (pitchGrid) {
                 pitchGrid.classList.remove('grid-cols-[1fr_auto_1fr]');
                 pitchGrid.classList.add('grid-cols-2');
             }
             if (teamsBox) teamsBox.classList.remove('pr-8');
             if (pitchHeader) pitchHeader.classList.remove('pr-6');
+            closeModal('modal-over');
         } else {
             modeBtn.innerText = "🏏 Umpire";
             modeBtn.className = "bg-carlson-charcoal text-carlson-mustard font-black px-3 py-1.5 rounded-full shadow-3d text-xs uppercase tracking-wider whitespace-nowrap";
@@ -807,6 +852,9 @@
         document.querySelectorAll('.umpire-only').forEach(el => {
             el.classList.toggle('hidden', isSpectateMode);
         });
+        if (awaitingBanner) {
+            awaitingBanner.classList.toggle('hidden', isSpectateMode || !state.awaitingNewBowler || state.status === 'complete');
+        }
         document.querySelectorAll('.umpire-input, .bat-roster-input, .bowl-roster-input').forEach(el => {
             el.readOnly = isSpectateMode;
             el.disabled = isSpectateMode;
@@ -878,6 +926,12 @@
         const assignBtn = e.target.closest('.assign-team-btn');
         if (assignBtn) {
             togglePlayerTeamAssignment(assignBtn.dataset.player, parseInt(assignBtn.dataset.team));
+            return;
+        }
+
+        const extraRunBtn = e.target.closest('.extra-tap-btn');
+        if (extraRunBtn) {
+            handleExtraTapChoice(parseInt(extraRunBtn.dataset.runs));
             return;
         }
     });
@@ -958,7 +1012,6 @@
         }
     }
 
-    // Duplicate-check modal controller
     let pendingDupUse = null;
     let pendingDupNew = null;
     function resolveNewPlayerWithDuplicateCheck(rawName, onSuccess, onEnterNew) {
@@ -1146,7 +1199,7 @@
       bowler: { name: "", runs: 0, wickets: 0, balls: 0 },
       battingRoster: [], bowlingRoster: [], matchLog: [], history: [],
       settings: { maxOvers: 0, maxBallsPerBatter: 0, rebowlExtras: true },
-      currentOverHistory: [], lastBowler: "",
+      currentOverHistory: [], lastBowler: "", awaitingNewBowler: false,
       updatedAt: Date.now(),
       innings: 1, status: 'live', playerStatus: {}, bowlerStats: {},
       innings1Data: null, completedInnings: [], extras: { wd: 0, nb: 0, b: 0, lb: 0 }, matchResult: "",
@@ -1175,6 +1228,7 @@
         if (s.settings.rebowlExtras === undefined) s.settings.rebowlExtras = true;
         if (!s.currentOverHistory) s.currentOverHistory = [];
         if (!s.updatedAt) s.updatedAt = Date.now();
+        s.awaitingNewBowler = !!s.awaitingNewBowler;
         
         s.innings = s.innings || 1;
         s.status = s.status || 'live';
@@ -1257,6 +1311,9 @@
         if (!isBrowsingHome) {
             document.getElementById('home-view').classList.add('hidden');
             document.getElementById('game-view').classList.remove('hidden');
+            if (!isSpectateMode && state.awaitingNewBowler && state.status !== 'complete') {
+                openEndOfOverModal();
+            }
         }
         updateHomeLiveBanner();
         renderUI();
@@ -1590,6 +1647,7 @@
         state.bowlingRoster = [...bowlSquad];
         state.settings = { maxOvers: maxO, maxBallsPerBatter: maxB, rebowlExtras: rebowl };
         state.matchLog = []; state.history = []; state.currentOverHistory = []; state.lastBowler = "";
+        state.awaitingNewBowler = false;
         
         state.innings = 1; state.status = 'live'; state.innings1Data = null; state.completedInnings = []; state.matchResult = "";
         state.extras = { wd: 0, nb: 0, b: 0, lb: 0 };
@@ -1704,6 +1762,7 @@
 
         state.score = 0; state.wickets = 0; state.balls = 0;
         state.matchLog = []; state.currentOverHistory = []; state.lastBowler = "";
+        state.awaitingNewBowler = false;
         state.playerStatus = {}; state.bowlerStats = {}; state.extras = { wd: 0, nb: 0, b: 0, lb: 0 };
         state.partnership = { runs: 0, balls: 0 }; state.bestPartnership = { runs: 0, balls: 0, batters: "" };
         state.status = 'live'; state.matchResult = "";
@@ -1721,6 +1780,7 @@
         state.bowlerStats[state.bowler.name] = { balls: 0, runs: 0, wickets: 0 };
         
         closeModal('modal-end-innings');
+        closeModal('modal-over');
         saveState(); renderUI();
     }
 
@@ -1758,6 +1818,7 @@
             isBrowsingHome = false;
             localStorage.removeItem('scorebookState');
             matchRef.remove();
+            closeModal('modal-over');
             updateHomeLiveBanner();
 
             document.getElementById('game-view').classList.add('hidden');
@@ -1788,6 +1849,9 @@
                     document.getElementById('home-view').classList.add('hidden');
                     document.getElementById('game-view').classList.remove('hidden');
                     renderUI();
+                    if (state.awaitingNewBowler && state.status !== 'complete') {
+                        openEndOfOverModal();
+                    }
                 }
             });
         };
@@ -1797,7 +1861,7 @@
     }
 
     // ==========================================
-    // 5. IN-GAME LOGIC & PROMPTS
+    // 5. IN-GAME LOGIC, LOCKED OVER MODAL & TAP EXTRAS
     // ==========================================
     function checkLimits() {
       let alerts = [];
@@ -1823,6 +1887,8 @@
         
         if (state.innings % 2 === 1) {
             if ((allOut || oversDone) && !inningsCompleteAlertShown) {
+                state.awaitingNewBowler = false;
+                closeModal('modal-over');
                 customAlert(`Innings ${state.innings} Complete! Tap End Innings when ready.`);
                 inningsCompleteAlertShown = true;
             }
@@ -1830,9 +1896,11 @@
             const chased = state.target > 0 && state.score >= state.target;
             if (chased) {
                 state.status = 'complete';
+                state.awaitingNewBowler = false;
                 state.matchResult = `${state.battingTeamName} won by ${Math.max(1, state.battingRoster.length - 1 - state.wickets)} wickets`;
             } else if (allOut || oversDone) {
                 state.status = 'complete';
+                state.awaitingNewBowler = false;
                 if (state.target > 0) {
                     if (state.score < state.target - 1) state.matchResult = `${state.bowlingTeamName} won by ${state.target - 1 - state.score} runs`;
                     else if (state.score === state.target - 1) state.matchResult = "Match Tied";
@@ -1845,33 +1913,70 @@
                     else state.matchResult = "Match Tied";
                 }
             }
-            if (state.status === 'complete') { saveState(); renderUI(); }
+            if (state.status === 'complete') {
+                closeModal('modal-over');
+                saveState(); renderUI();
+            }
         }
+    }
+
+    function openEndOfOverModal() {
+        if (isSpectateMode || state.status === 'complete' || isBattingTeamAllOut()) return;
+        const completedOverNum = Math.floor((state.balls || 0) / 6);
+        document.getElementById('over-modal-num').innerText = completedOverNum > 0 ? `#${completedOverNum}` : '';
+
+        const curBowler = state.lastBowler || state.bowler.name || "Current Bowler";
+        const repeatBtn = document.getElementById('btn-repeat-bowler');
+        repeatBtn.innerText = `+ Let ${curBowler} Bowl Another Over`;
+
+        const select = document.getElementById('over-next-select');
+        const otherBowlers = state.bowlingRoster.filter(p => p !== curBowler);
+        let opts = otherBowlers.length
+            ? `<option value="">-- Select from Bowling Team (${otherBowlers.length}) --</option>`
+            : `<option value="">-- No other bowlers on roster --</option>`;
+        otherBowlers.forEach(p => {
+            opts += `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`;
+        });
+        select.innerHTML = opts;
+        select.value = otherBowlers.length === 1 ? otherBowlers[0] : "";
+        document.getElementById('over-next-input').value = "";
+
+        const legends = ["Dennis Lillee", "Shane Warne", "Curtly Ambrose", "Joel Garner", "Malcolm Marshall"];
+        document.getElementById('over-next-input').placeholder = legends[Math.floor(Math.random() * legends.length)];
+        openModal('modal-over');
     }
 
     function checkOver(isLegalBall = true) {
       if (isLegalBall && state.balls > 0 && state.balls % 6 === 0) {
         if (state.striker.name && state.nonStriker.name) swapLogic();
         state.lastBowler = state.bowler.name;
-        saveState(); renderUI(); checkMatchEnd();
-        
-        if (state.status === 'complete' || isBattingTeamAllOut()) return;
-        if (state.innings % 2 === 1 && state.settings.maxOvers > 0 && state.balls >= state.settings.maxOvers * 6) return;
+        checkMatchEnd();
 
-        const select = document.getElementById('over-next-select');
-        let opts = `<option value="">-- Select from Bowling Team --</option>`;
-        state.bowlingRoster.forEach(p => {
-            if (p !== state.bowler.name) { opts += `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`; }
-        });
-        select.innerHTML = opts; select.value = "";
-        document.getElementById('over-next-input').value = "";
-        
-        const legends = ["Dennis Lillee", "Shane Warne", "Curtly Ambrose", "Joel Garner", "Malcolm Marshall"];
-        document.getElementById('over-next-input').placeholder = legends[Math.floor(Math.random() * legends.length)];
-        openModal('modal-over');
+        if (state.status === 'complete' || isBattingTeamAllOut()) {
+            state.awaitingNewBowler = false;
+            saveState(); renderUI();
+            return;
+        }
+        if (state.innings % 2 === 1 && state.settings.maxOvers > 0 && state.balls >= state.settings.maxOvers * 6) {
+            state.awaitingNewBowler = false;
+            saveState(); renderUI();
+            return;
+        }
+
+        state.awaitingNewBowler = true;
+        saveState(); renderUI();
+        openEndOfOverModal();
       } else {
-          checkMatchEnd();
+        checkMatchEnd();
       }
+    }
+
+    function guardAwaitingBowler() {
+        if (state.awaitingNewBowler) {
+            openEndOfOverModal();
+            return true;
+        }
+        return false;
     }
 
     function confirmOver() {
@@ -1882,7 +1987,10 @@
             finalizeOverSelection(selVal);
             return;
         }
-        if (!inputVal) { customAlert("Please select a bowler or type a latecomer's name."); return; }
+        if (!inputVal) {
+            customAlert("Pick a bowler from the dropdown, type a latecomer, or tap '+ Let Bowler Bowl Another Over'.");
+            return;
+        }
 
         resolveNewPlayerWithDuplicateCheck(
             inputVal,
@@ -1900,6 +2008,18 @@
         );
     }
 
+    function letSameBowlerContinue() {
+        const sameBowler = state.lastBowler || state.bowler.name;
+        if (!sameBowler) return;
+        executeOverChange(sameBowler);
+        showUndoToast(`${sameBowler} bowling consecutive over`, false);
+    }
+
+    function undoFromOverModal() {
+        closeModal('modal-over');
+        undoLast();
+    }
+
     function finalizeOverSelection(newBowler) {
         if (newBowler === state.lastBowler) {
             customConfirm(`${escapeHtml(newBowler)} bowled the last over. Allow consecutive overs?`, () => { executeOverChange(newBowler); });
@@ -1910,6 +2030,7 @@
         if (!state.bowlerStats[newBowler]) state.bowlerStats[newBowler] = { balls:0, runs:0, wickets:0 };
         state.bowler = { name: newBowler, ...state.bowlerStats[newBowler] };
         state.currentOverHistory = [];
+        state.awaitingNewBowler = false;
         checkAndAddPlayer(newBowler, 'bowl');
         closeModal('modal-over');
         saveState(); renderUI();
@@ -1940,6 +2061,7 @@
 
     function addRun(runs) {
       if (isSpectateMode) return;
+      if (guardAwaitingBowler()) return;
       if (isBattingTeamAllOut()) { customAlert("Batting team is All Out! Tap End Innings or Rewind."); return; }
       triggerHaptic(); snapshotHistory();
       state.score += runs; state.balls += 1;
@@ -1958,25 +2080,108 @@
       syncBowlerStats(); saveState(); renderUI(); checkLimits(); checkOver(true);
     }
 
+    // --- Chunky Tap-Grid Popup for Extras & Custom Runs (Option 2) ---
+    let activeExtraType = 'wd'; // 'wd' | 'nb' | 'b' | 'lb' | 'custom'
+    let activeNoBallMode = 'bat'; // 'bat' | 'byes'
+
+    function setNoBallMode(mode) {
+        activeNoBallMode = mode;
+        const batBtn = document.getElementById('nb-mode-bat');
+        const byesBtn = document.getElementById('nb-mode-byes');
+        if (mode === 'bat') {
+            batBtn.className = "py-2 rounded font-black text-xs uppercase bg-carlson-charcoal text-carlson-mustard";
+            byesBtn.className = "py-2 rounded font-black text-xs uppercase bg-transparent text-carlson-gray2";
+        } else {
+            byesBtn.className = "py-2 rounded font-black text-xs uppercase bg-carlson-maroon text-white";
+            batBtn.className = "py-2 rounded font-black text-xs uppercase bg-transparent text-carlson-gray2";
+        }
+    }
+
     function promptExtra(type) {
         if (isSpectateMode) return;
+        if (guardAwaitingBowler()) return;
         if (isBattingTeamAllOut()) { customAlert("Batting team is All Out! Tap End Innings or Rewind."); return; }
+        triggerHaptic();
+
+        activeExtraType = type;
+        const titleEl = document.getElementById('extra-modal-title');
+        const subEl = document.getElementById('extra-modal-subtitle');
+        const nbBar = document.getElementById('extra-nb-mode-bar');
+        const gridEl = document.getElementById('extra-buttons-grid');
+
+        nbBar.classList.add('hidden');
+        nbBar.classList.remove('grid');
+
         if (type === 'wd') {
-            customInput("Wide", [{label: "Total Runs (including 1 for the wide)", type: "number", value: "1"}], (vals) => {
-                const r = parseInt(vals[0]); if (!isNaN(r) && r >= 1) processExtra('wd', r, 0);
-            });
+            titleEl.innerText = "Wide (WD)";
+            subEl.innerText = "+1 wide penalty — tap any extra runs run:";
+            gridEl.innerHTML = `
+                <button type="button" class="extra-tap-btn col-span-3 bg-carlson-charcoal text-carlson-mustard font-black py-4 rounded-lg shadow-3d text-base uppercase" data-runs="0">+0 (Just Wide • 1 Run)</button>
+                ${[1, 2, 3, 4, 5, 6].map(n => `
+                    <button type="button" class="extra-tap-btn ${n===4?'bg-carlson-mustard':'bg-white'} text-carlson-charcoal font-black py-4 rounded-lg shadow-3d text-lg" data-runs="${n}">+${n} <span class="block text-[10px] font-bold text-carlson-gray2">${1+n} tot</span></button>
+                `).join('')}
+            `;
         } else if (type === 'nb') {
-            customInput("No Ball", [
-                {label: "Runs off bat (0 if none)", type: "number", value: "0"},
-                {label: "Byes/Leg Byes (0 if none)", type: "number", value: "0"}
-            ], (vals) => {
-                const batRuns = parseInt(vals[0]) || 0; const byes = parseInt(vals[1]) || 0;
-                processExtra('nb', Math.max(0, batRuns), Math.max(0, byes));
-            });
+            titleEl.innerText = "No Ball (NB)";
+            subEl.innerText = "+1 no-ball penalty — tap additional runs:";
+            nbBar.classList.remove('hidden');
+            nbBar.classList.add('grid');
+            setNoBallMode('bat');
+            gridEl.innerHTML = `
+                <button type="button" class="extra-tap-btn col-span-3 bg-carlson-charcoal text-carlson-mustard font-black py-4 rounded-lg shadow-3d text-base uppercase" data-runs="0">+0 (Just No-Ball • 1 Run)</button>
+                ${[1, 2, 3, 4, 5, 6].map(n => `
+                    <button type="button" class="extra-tap-btn ${(n===4||n===6)?'bg-carlson-mustard':'bg-white'} text-carlson-charcoal font-black py-4 rounded-lg shadow-3d text-lg" data-runs="${n}">+${n}</button>
+                `).join('')}
+            `;
         } else if (type === 'b' || type === 'lb') {
-            customInput(type === 'b' ? "Byes" : "Leg Byes", [{label: "Total Runs", type: "number", value: "1"}], (vals) => {
-                const r = parseInt(vals[0]); if (!isNaN(r) && r >= 1) processExtra(type, r, 0);
-            });
+            titleEl.innerText = type === 'b' ? "Byes (B)" : "Leg Byes (LB)";
+            subEl.innerText = "Tap runs completed:";
+            gridEl.innerHTML = [1, 2, 3, 4, 5, 6].map(n => `
+                <button type="button" class="extra-tap-btn ${n===4?'bg-carlson-mustard':'bg-white'} text-carlson-charcoal font-black py-5 rounded-lg shadow-3d text-xl" data-runs="${n}">${n}</button>
+            `).join('');
+        }
+
+        openModal('modal-extra');
+    }
+
+    function promptCustomRun() {
+        if (isSpectateMode) return;
+        if (guardAwaitingBowler()) return;
+        if (isBattingTeamAllOut()) { customAlert("Batting team is All Out! Tap End Innings or Rewind."); return; }
+        triggerHaptic();
+
+        activeExtraType = 'custom';
+        document.getElementById('extra-modal-title').innerText = "Custom Runs";
+        document.getElementById('extra-modal-subtitle').innerText = "Tap total runs scored off the bat:";
+        const nbBar = document.getElementById('extra-nb-mode-bar');
+        nbBar.classList.add('hidden');
+        nbBar.classList.remove('grid');
+
+        document.getElementById('extra-buttons-grid').innerHTML = [5, 7, 8, 9, 10, 12].map(n => `
+            <button type="button" class="extra-tap-btn bg-white text-carlson-charcoal font-black py-5 rounded-lg shadow-3d text-xl" data-runs="${n}">${n}</button>
+        `).join('');
+
+        openModal('modal-extra');
+    }
+
+    function handleExtraTapChoice(additionalRuns) {
+        closeModal('modal-extra');
+        if (activeExtraType === 'custom') {
+            addRun(additionalRuns);
+            return;
+        }
+        if (activeExtraType === 'wd') {
+            processExtra('wd', 1 + additionalRuns, 0);
+        } else if (activeExtraType === 'nb') {
+            if (additionalRuns === 0) {
+                processExtra('nb', 0, 0);
+            } else if (activeNoBallMode === 'bat') {
+                processExtra('nb', additionalRuns, 0);
+            } else {
+                processExtra('nb', 0, additionalRuns);
+            }
+        } else if (activeExtraType === 'b' || activeExtraType === 'lb') {
+            processExtra(activeExtraType, additionalRuns, 0);
         }
     }
 
@@ -1984,14 +2189,18 @@
         triggerHaptic(); snapshotHistory();
         const rebowl = state.settings.rebowlExtras;
         let isLegal = false; let runsToAdd = 0;
+        let toastLabel = "";
         
         if (type === 'wd') {
             runsToAdd = val1;
+            const extraRan = runsToAdd - 1;
             state.score += runsToAdd; state.bowler.runs += runsToAdd; state.extras.wd += runsToAdd;
             state.partnership.runs += runsToAdd;
-            state.currentOverHistory.push(`${runsToAdd}WD`);
+            const chipStr = extraRan > 0 ? `WD+${extraRan}` : `WD`;
+            state.currentOverHistory.push(chipStr);
+            toastLabel = extraRan > 0 ? `Wide + ${extraRan} (${runsToAdd} runs)` : `Wide (+1 run)`;
             if (!rebowl) { state.balls++; state.bowler.balls++; state.partnership.balls++; isLegal = true; }
-            if ((runsToAdd - 1) % 2 !== 0 && state.nonStriker.name) swapLogic();
+            if (extraRan % 2 !== 0 && state.nonStriker.name) swapLogic();
         } else if (type === 'nb') {
             let batRuns = val1; let byeRuns = val2; runsToAdd = 1 + batRuns + byeRuns;
             state.score += runsToAdd; state.bowler.runs += (1 + batRuns);
@@ -2003,7 +2212,9 @@
             checkMilestones();
             
             let runStr = "NB";
-            if (batRuns > 0) runStr = `${batRuns}NB`; else if (byeRuns > 0) runStr = `NB+${byeRuns}`;
+            if (batRuns > 0) { runStr = `NB+${batRuns}`; toastLabel = `No-Ball + ${batRuns} off bat`; }
+            else if (byeRuns > 0) { runStr = `NB+${byeRuns}B`; toastLabel = `No-Ball + ${byeRuns} byes`; }
+            else { toastLabel = `No-Ball (+1 run)`; }
             state.currentOverHistory.push(runStr);
             if (!rebowl) { state.balls++; state.bowler.balls++; isLegal = true; }
             if ((batRuns + byeRuns) % 2 !== 0 && state.nonStriker.name) swapLogic();
@@ -2013,15 +2224,18 @@
             state.partnership.runs += runsToAdd; state.partnership.balls += 1;
             if (type === 'b') state.extras.b += runsToAdd; else state.extras.lb += runsToAdd;
             state.currentOverHistory.push(`${runsToAdd}${type.toUpperCase()}`);
+            toastLabel = `${runsToAdd} ${type === 'b' ? 'Bye' : 'Leg Bye'}${runsToAdd > 1 ? 's' : ''}`;
             if (runsToAdd % 2 !== 0 && state.nonStriker.name) swapLogic();
             isLegal = true;
         }
         updateBestPartnership(); syncBowlerStats(); saveState(); renderUI(); checkLimits(); 
+        showUndoToast(toastLabel, true);
         if (isLegal) checkOver(true); else checkMatchEnd();
     }
 
     function addBeerLBW() {
       if (isSpectateMode) return;
+      if (guardAwaitingBowler()) return;
       if (isBattingTeamAllOut()) { customAlert("Batting team is All Out! Tap End Innings or Rewind."); return; }
       triggerHaptic(); snapshotHistory();
       state.striker.beers = (state.striker.beers || 0) + 1;
@@ -2033,14 +2247,6 @@
 
     function swapLogic() { const temp = state.striker; state.striker = state.nonStriker; state.nonStriker = temp; }
     function swapBatters() { if (isSpectateMode || !state.nonStriker.name) return; triggerHaptic(); snapshotHistory(); swapLogic(); saveState(); renderUI(); }
-
-    function promptCustomRun() {
-        if (isSpectateMode) return;
-        customInput("Custom Runs", [{label: "Enter runs (0-12)", type: "number"}], (vals) => {
-            const r = parseInt(vals[0]); 
-            if(!isNaN(r)) addRun(Math.max(0, Math.min(12, r)));
-        });
-    }
 
     function getAvailableBatters() {
         return state.battingRoster.filter(p =>
@@ -2083,6 +2289,7 @@
 
     function triggerWicketModal(defaultType = 'bowled') {
         if (isSpectateMode) return;
+        if (defaultType !== 'retired' && guardAwaitingBowler()) return;
         if (isBattingTeamAllOut()) { customAlert("Batting team is already All Out! Tap End Innings or Rewind."); return; }
         triggerHaptic();
         
@@ -2289,7 +2496,11 @@
         state.rev = currentRev;
         state.history = prevHistory;
         inningsCompleteAlertShown = false;
-        saveState(); renderUI(); 
+        closeModal('modal-over');
+        saveState(); renderUI();
+        if (state.awaitingNewBowler && state.status !== 'complete') {
+            openEndOfOverModal();
+        }
       } else { customAlert("Nothing left to rewind!"); }
     }
 
@@ -2961,6 +3172,9 @@
       }
       applyModeUI();
       updateHomeLiveBanner();
+      if (!isSpectateMode && state && state.battingTeamName && state.awaitingNewBowler && state.status !== 'complete') {
+          openEndOfOverModal();
+      }
     });
 
   </script>
