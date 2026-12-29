@@ -21,7 +21,7 @@
     For true offline support and app installability, browsers require a separate Service Worker file (sw.js) hosted at the root level alongside this index.html. You cannot register a service worker from a data URI or inline blob.
     The app currently uses localStorage for offline crash-recovery of the active match, but caching the HTML file itself for airplane-mode loading requires a real sw.js file.
   -->
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Scorebook%22%2C%22short_name%22%3A%22Scorebook%22%2C%22display%22%3A%22standalone%22%2C%22theme_color%22%3A%22%23e3ded1%22%2C%22background_color%22%3A%22%23e3ded1%22%2C%22icons%22%3A%5B%7B%22src%3A%22data%3Aimage%2Fsvg%2Bxml%2C%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ctext%20y%3D%22.9em%22%20font-size%3D%2290%22%3E%F0%9F%8F%8F%3C%2Ftext%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22any%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Scorebook%22%2C%22short_name%22%3A%22Scorebook%22%2C%22display%22%3A%22standalone%22%2C%22theme_color%22%3A%22%23e3ded1%22%2C%22background_color%22%3A%22%23e3ded1%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ctext%20y%3D%22.9em%22%20font-size%3D%2290%22%3E%F0%9F%8F%8F%3C%2Ftext%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22any%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
 
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Pinned Version of SortableJS -->
@@ -61,6 +61,18 @@
     .shadow-3d:active { transform: translateY(4px); box-shadow: 0 0px 0 #1c1c1c; }
     .drag-handle { cursor: grab; }
     .drag-handle:active { cursor: grabbing; }
+    /* Keep disabled inputs crisp and readable on iOS/Android in Spectate Mode */
+    input:disabled, input[readonly] {
+      opacity: 1 !important;
+      -webkit-text-fill-color: currentColor;
+      color: #1c1c1c;
+    }
+    body.spectate-active .umpire-input,
+    body.spectate-active .bat-roster-input,
+    body.spectate-active .bowl-roster-input {
+      border-bottom-color: transparent !important;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body class="min-h-screen p-2 md:p-4 flex flex-col items-center bg-carlson-beige text-carlson-charcoal relative">
@@ -83,7 +95,18 @@
       <p class="font-bold text-carlson-gray2 text-sm mt-1">Park Cricket Companion</p>
     </div>
 
-    <div class="flex gap-2 mt-2">
+    <!-- RETURN TO LIVE MATCH BANNER (shown when navigating home mid-match) -->
+    <button id="home-resume-live-btn" onclick="returnToLiveMatch()" class="hidden w-full bg-carlson-mustard text-carlson-charcoal p-4 rounded-xl shadow-3d text-left">
+      <div class="flex justify-between items-center gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-black uppercase tracking-wider text-carlson-maroon">🟢 Live Match in Progress</div>
+          <div id="home-live-match-summary" class="font-black text-base truncate mt-0.5">Return to Match</div>
+        </div>
+        <span class="bg-carlson-charcoal text-carlson-mustard font-black px-3 py-1.5 rounded-lg text-xs uppercase shrink-0">Open →</span>
+      </div>
+    </button>
+
+    <div class="flex gap-2 mt-1">
       <button onclick="openSetupModal()" class="flex-1 bg-carlson-charcoal text-carlson-mustard font-black py-5 rounded-xl shadow-3d uppercase tracking-widest text-lg">
         New Match
       </button>
@@ -111,27 +134,32 @@
     
     <!-- HEADER BAR -->
     <div class="flex justify-between items-center mb-1 px-1 gap-2">
-      <h1 class="font-black text-carlson-maroon uppercase tracking-wider text-lg shrink-0">Scorebook 🏏</h1>
-      <div class="flex items-center gap-1.5">
-        <button id="mode-toggle-btn" onclick="toggleMode()" class="bg-carlson-charcoal text-carlson-mustard font-black px-3 py-1.5 rounded-full shadow-3d text-xs uppercase tracking-wider">
+      <button type="button" onclick="goHomeView()" title="Back to Home Screen" class="flex items-center gap-1.5 text-left group active:translate-y-0.5 transition-transform min-w-0">
+        <span class="bg-white border-2 border-carlson-charcoal rounded-full w-8 h-8 flex items-center justify-center shadow-3d text-sm shrink-0">🏠</span>
+        <span class="font-black text-carlson-maroon uppercase tracking-wider text-base sm:text-lg truncate">Scorebook</span>
+      </button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="mode-toggle-btn" onclick="toggleMode()" class="bg-carlson-charcoal text-carlson-mustard font-black px-3 py-1.5 rounded-full shadow-3d text-xs uppercase tracking-wider whitespace-nowrap">
           🏏 Umpire
         </button>
-        <button onclick="shareLiveLink()" title="Share Live Spectate Link" class="bg-white border-2 border-carlson-charcoal rounded-full w-9 h-9 flex items-center justify-center shadow-3d text-base">
+        <button onclick="shareLiveLink()" title="Share Live Spectate Link" class="bg-white border-2 border-carlson-charcoal rounded-full w-9 h-9 flex items-center justify-center shadow-3d text-base shrink-0">
           🔗
         </button>
-        <button onclick="openModal('modal-rules')" title="How it works" class="bg-white border-2 border-carlson-charcoal rounded-full w-9 h-9 flex items-center justify-center shadow-3d text-lg font-black text-carlson-blue">
+        <button onclick="openModal('modal-rules')" title="How it works" class="bg-white border-2 border-carlson-charcoal rounded-full w-9 h-9 flex items-center justify-center shadow-3d text-lg font-black text-carlson-blue shrink-0">
           ?
         </button>
-        <button id="btn-open-settings" onclick="openModal('settings-modal')" title="Settings" class="bg-white border-2 border-carlson-charcoal rounded-full w-9 h-9 flex items-center justify-center shadow-3d text-lg">
+        <button id="btn-open-settings" onclick="openModal('settings-modal')" title="Settings" class="bg-white border-2 border-carlson-charcoal rounded-full w-9 h-9 flex items-center justify-center shadow-3d text-lg shrink-0">
           ⚙️
         </button>
       </div>
     </div>
 
     <!-- SPECTATE MODE BANNER -->
-    <div id="spectate-banner" class="bg-carlson-blue rounded-xl px-4 py-2 shadow-3d hidden flex justify-between items-center text-sm font-bold text-carlson-charcoal">
-      <span>👁️ Spectate Mode (Read-Only)</span>
-      <button onclick="toggleMode()" class="underline font-black uppercase text-xs">Take Over</button>
+    <div id="spectate-banner" class="bg-carlson-blue rounded-xl px-4 py-2.5 shadow-3d hidden">
+      <div class="flex justify-between items-center gap-3 text-sm font-bold text-carlson-charcoal">
+        <span class="truncate">👁️ Spectate Mode (Live View)</span>
+        <button onclick="toggleMode()" class="bg-white border-2 border-carlson-charcoal px-2.5 py-1 rounded-lg font-black uppercase text-xs shrink-0 shadow-sm active:translate-y-0.5">Umpire →</button>
+      </div>
     </div>
 
     <!-- MATCH COMPLETE BANNER -->
@@ -148,36 +176,38 @@
     <div class="bg-white rounded-xl p-4 shadow-3d relative" data-id="overview">
       <div class="drag-handle absolute top-2 right-2 text-carlson-gray2 p-2 umpire-only">⋮⋮</div>
       
-      <div class="flex flex-col gap-3 mb-4 pr-8">
-        <div class="flex items-center gap-2">
-          <span class="text-xl">🏏</span>
+      <div id="overview-teams-box" class="flex flex-col gap-3 mb-4 pr-8">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-xl shrink-0">🏏</span>
           <input type="text" id="batting-team" class="font-bold text-xl bg-transparent border-b border-dashed border-carlson-gray2 w-full truncate text-carlson-charcoal umpire-input" value="" placeholder="Batting Team">
         </div>
-        <div class="flex items-center gap-2">
-          <span class="text-xl">🔴</span>
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-xl shrink-0">🔴</span>
           <input type="text" id="bowling-team" class="font-bold text-xl bg-transparent border-b border-dashed border-carlson-gray2 w-full truncate text-carlson-charcoal umpire-input" value="" placeholder="Bowling Team">
         </div>
       </div>
 
-      <div class="flex justify-between items-end">
-        <div>
-          <div class="flex items-baseline gap-2">
+      <div class="flex justify-between items-end gap-2">
+        <div class="min-w-0">
+          <div class="flex items-baseline gap-2 flex-wrap">
             <div class="text-5xl font-black text-carlson-maroon tracking-tighter" id="main-score">0<span class="text-3xl text-carlson-charcoal">/0</span></div>
             <span id="innings-badge" class="text-xs font-black uppercase bg-carlson-beige border border-carlson-gray2 px-2 py-0.5 rounded text-carlson-charcoal">Inn 1</span>
           </div>
-          <div class="text-sm font-bold text-carlson-gray2 mt-1 flex gap-3">
+          <div class="text-sm font-bold text-carlson-gray2 mt-1 flex gap-3 flex-wrap">
              <span>Overs: <span id="main-overs" class="text-carlson-charcoal">0.0</span></span>
              <span>CRR: <span id="main-crr" class="text-carlson-charcoal">0.00</span></span>
           </div>
-          <div id="target-display" class="text-sm font-bold text-carlson-maroon mt-1 hidden flex gap-3">
-             <span>Target: <span id="main-target">0</span></span>
-             <span id="main-rrr-container">RRR: <span id="main-rrr">0.00</span></span>
+          <div id="target-display" class="text-sm font-bold text-carlson-maroon mt-1 hidden">
+             <div class="flex gap-3 flex-wrap">
+               <span>Target: <span id="main-target">0</span></span>
+               <span id="main-rrr-container">RRR: <span id="main-rrr">0.00</span></span>
+             </div>
           </div>
         </div>
         
         <div class="flex flex-col gap-2 shrink-0">
-          <button onclick="toggleScorecard()" class="bg-carlson-blue text-carlson-charcoal font-bold px-4 py-2 rounded shadow-3d text-sm">📊 Scorecard</button>
-          <button onclick="undoLast()" class="bg-white border-2 border-carlson-pink text-carlson-charcoal font-black px-4 py-1.5 rounded shadow-3d text-sm uppercase umpire-only">Rewind ↺</button>
+          <button onclick="toggleScorecard()" class="bg-carlson-blue text-carlson-charcoal font-bold px-4 py-2 rounded shadow-3d text-sm whitespace-nowrap">📊 Scorecard</button>
+          <button onclick="undoLast()" class="bg-white border-2 border-carlson-pink text-carlson-charcoal font-black px-4 py-1.5 rounded shadow-3d text-sm uppercase umpire-only whitespace-nowrap">Rewind ↺</button>
         </div>
       </div>
     </div>
@@ -185,48 +215,51 @@
     <!-- 2. PITCH SECTION -->
     <div id="pitch-container" class="bg-white rounded-xl p-4 shadow-3d relative" data-id="pitch">
       <div class="drag-handle absolute top-2 right-2 text-carlson-gray2 p-2 umpire-only">⋮⋮</div>
-      <div class="flex justify-between items-end mb-3 border-b-2 border-carlson-charcoal pb-1 pr-6">
+      <div id="pitch-header-bar" class="flex justify-between items-end mb-4 border-b-2 border-carlson-charcoal pb-1 pr-6">
         <h3 class="font-black text-carlson-charcoal uppercase tracking-wide inline-block m-0">The Pitch</h3>
         <span class="text-xs font-bold text-carlson-gray2">Partnership: <span id="pitch-partnership">0 (0)</span></span>
       </div>
       
-      <div class="grid grid-cols-[1fr_auto_1fr] gap-2 items-center mb-4">
-        <div id="striker-card" class="border-4 border-carlson-mustard rounded-lg p-2 bg-white relative">
+      <div id="pitch-batters-grid" class="grid grid-cols-[1fr_auto_1fr] gap-2.5 items-stretch mb-4">
+        <div id="striker-card" class="border-4 border-carlson-mustard rounded-lg p-2.5 bg-white relative min-w-0 flex flex-col justify-between">
           <div class="absolute -top-3 left-2 bg-carlson-mustard text-carlson-charcoal text-xs font-black px-2 py-0.5 rounded border-2 border-carlson-charcoal">🏏 FACING</div>
           <input type="text" id="striker-name" class="font-bold w-full bg-transparent mt-2 truncate text-carlson-charcoal umpire-input" value="" placeholder="Batter 1">
-          <div class="text-sm font-bold mt-1 text-carlson-gray2"><span id="striker-runs">0</span> (<span id="striker-balls">0</span>) 
+          <div class="text-sm font-bold mt-1 text-carlson-gray2 flex items-center flex-wrap gap-0.5">
+              <span><span id="striker-runs" class="text-carlson-charcoal font-black">0</span> (<span id="striker-balls">0</span>)</span>
               <span id="striker-beers" class="ml-1 tracking-widest explainer-icon cursor-pointer" data-explain="lbw" title="LBW Beers"></span>
               <span id="striker-milestones" class="ml-1 tracking-widest explainer-icon cursor-pointer" data-explain="fire" title="Milestones"></span>
           </div>
         </div>
         
-        <button onclick="swapBatters()" class="bg-white border-2 border-carlson-blue rounded-full w-10 h-10 flex items-center justify-center shadow-3d -mt-2 umpire-only">
+        <button id="swap-batters-btn" onclick="swapBatters()" class="bg-white border-2 border-carlson-blue rounded-full w-10 h-10 flex items-center justify-center shadow-3d self-center shrink-0 umpire-only">
           🔄
         </button>
 
-        <div id="nonstriker-card" class="border-2 border-carlson-gray2 rounded-lg p-2 bg-carlson-beige opacity-80">
-          <input type="text" id="nonstriker-name" class="font-bold w-full bg-transparent mt-2 truncate text-carlson-charcoal umpire-input" value="" placeholder="Batter 2">
-          <div class="text-sm font-bold mt-1 text-carlson-gray2"><span id="nonstriker-runs">0</span> (<span id="nonstriker-balls">0</span>) 
+        <div id="nonstriker-card" class="border-2 border-carlson-gray2 rounded-lg p-2.5 bg-carlson-beige min-w-0 flex flex-col justify-between">
+          <div class="text-[10px] font-black uppercase text-carlson-gray2 tracking-wider">Non-Striker</div>
+          <input type="text" id="nonstriker-name" class="font-bold w-full bg-transparent mt-0.5 truncate text-carlson-charcoal umpire-input" value="" placeholder="Batter 2">
+          <div class="text-sm font-bold mt-1 text-carlson-gray2 flex items-center flex-wrap gap-0.5">
+              <span><span id="nonstriker-runs" class="text-carlson-charcoal font-black">0</span> (<span id="nonstriker-balls">0</span>)</span>
               <span id="nonstriker-beers" class="ml-1 tracking-widest explainer-icon cursor-pointer" data-explain="lbw" title="LBW Beers"></span>
               <span id="nonstriker-milestones" class="ml-1 tracking-widest explainer-icon cursor-pointer" data-explain="fire" title="Milestones"></span>
           </div>
         </div>
       </div>
 
-      <div class="border-2 border-carlson-maroon rounded-lg p-2 bg-white flex flex-col gap-2">
-        <div class="flex justify-between items-center">
-            <div class="w-2/3">
-              <div class="text-xs font-black text-carlson-maroon uppercase mb-1">Current Bowler 🔴</div>
+      <div class="border-2 border-carlson-maroon rounded-lg p-2.5 bg-white flex flex-col gap-2">
+        <div class="flex justify-between items-center gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-black text-carlson-maroon uppercase mb-0.5">Current Bowler 🔴</div>
               <input type="text" id="bowler-name" class="font-bold w-full bg-transparent truncate text-carlson-charcoal umpire-input" value="" placeholder="Bowler">
             </div>
-            <div class="text-right">
+            <div class="text-right shrink-0">
               <div class="text-sm font-bold text-carlson-gray2"><span id="bowler-overs">0.0</span> O</div>
               <div class="text-sm font-bold text-carlson-charcoal"><span id="bowler-runs">0</span> / <span id="bowler-wickets">0</span></div>
             </div>
         </div>
         <div class="bg-carlson-beige rounded px-2 py-1 flex items-center gap-2 overflow-x-auto">
             <span class="text-xs font-bold text-carlson-gray2 whitespace-nowrap">This Over:</span>
-            <span id="over-tracker" class="font-black text-sm tracking-widest text-carlson-charcoal"></span>
+            <span id="over-tracker" class="font-black text-sm tracking-widest text-carlson-charcoal whitespace-nowrap"></span>
         </div>
       </div>
     </div>
@@ -265,20 +298,20 @@
       <div class="drag-handle absolute top-2 right-2 text-carlson-gray2 p-2 umpire-only">⋮⋮</div>
       <h3 class="font-black text-carlson-charcoal mb-3 uppercase tracking-wide border-b-2 border-carlson-charcoal inline-block">Team Rosters</h3>
       
-      <div class="grid grid-cols-2 gap-4 mb-4">
-        <div>
+      <div class="grid grid-cols-2 gap-3 mb-2">
+        <div class="min-w-0">
           <div class="font-bold text-sm text-carlson-mustard bg-carlson-charcoal px-2 py-1 rounded-t">🏏 Batting</div>
           <div id="batting-roster-list" class="text-sm border-x border-b border-carlson-gray2 p-2 h-32 overflow-y-auto bg-carlson-beige rounded-b flex flex-col gap-1"></div>
           <button onclick="promptAddPlayer('bat')" class="mt-2 text-sm font-bold text-carlson-charcoal underline uppercase umpire-only">+ Add Batter</button>
         </div>
-        <div>
+        <div class="min-w-0">
           <div class="font-bold text-sm text-white bg-carlson-maroon px-2 py-1 rounded-t">🔴 Bowling</div>
           <div id="bowling-roster-list" class="text-sm border-x border-b border-carlson-gray2 p-2 h-32 overflow-y-auto bg-carlson-beige rounded-b flex flex-col gap-1"></div>
           <button onclick="promptAddPlayer('bowl')" class="mt-2 text-sm font-bold text-carlson-maroon underline uppercase umpire-only">+ Add Bowler</button>
         </div>
       </div>
       
-      <div class="grid grid-cols-2 gap-2 umpire-only">
+      <div class="grid grid-cols-2 gap-2 mt-4 umpire-only">
         <button id="btn-end-innings" onclick="promptEndInnings()" class="bg-carlson-charcoal text-carlson-mustard font-black py-4 rounded shadow-3d uppercase tracking-wider text-sm border border-carlson-charcoal">End Innings</button>
         <button onclick="promptArchiveGame()" class="bg-carlson-gray2 text-white font-black py-4 rounded shadow-3d uppercase tracking-wider text-sm border border-carlson-charcoal">End Game</button>
       </div>
@@ -300,7 +333,7 @@
         <p><strong>🦆 Golden:</strong> Batter is dismissed for 0 on the very first ball they face.</p>
         <p><strong>🔥 Milestones:</strong> Triggers when a batter hits 25, 50, or 100 runs.</p>
         <p><strong>🏃 Retirements:</strong> Retired batters can return later in the innings and resume their exact score.</p>
-        <p><strong>👁️ Spectate Mode:</strong> Read-only view so mates on the boundary can't accidentally change the score. Tap the top badge to switch.</p>
+        <p><strong>👁️ Spectate Mode:</strong> Read-only view so mates on the boundary can't accidentally change the score. Tap the top badge to switch, or tap 🏠 Scorebook to visit the Home Screen.</p>
       </div>
     </div>
   </div>
@@ -330,6 +363,7 @@
           </div>
         </div>
 
+        <button onclick="closeModal('settings-modal'); goHomeView()" class="bg-carlson-blue text-carlson-charcoal font-black py-3 rounded shadow-3d text-sm uppercase">🏠 Back to Home Screen</button>
         <button onclick="openPlayerCardsModal()" class="bg-white text-carlson-charcoal font-bold py-3 rounded shadow-sm border-2 border-carlson-gray2 text-sm uppercase">🃏 Manage Player Cards</button>
         <button onclick="openMergeModal()" class="bg-white text-carlson-charcoal font-bold py-3 rounded shadow-sm border-2 border-carlson-gray2 text-sm uppercase">🔀 Merge Duplicate Players</button>
         <button onclick="promptWipeAllStats()" class="bg-white text-carlson-red font-black py-3 rounded shadow-sm border-2 border-carlson-red text-sm uppercase">🗑️ Wipe All Stats to 0</button>
@@ -488,7 +522,7 @@
          </div>
       </div>
 
-      <button onclick="confirmSetup()" class="w-full bg-carlson-charcoal text-carlson-mustard font-black py-4 rounded shadow-3d uppercase text-sm">Start Match</button>
+      <button onclick="requestConfirmSetup()" class="w-full bg-carlson-charcoal text-carlson-mustard font-black py-4 rounded shadow-3d uppercase text-sm">Start Match</button>
     </div>
   </div>
 
@@ -646,7 +680,7 @@
 
   <script>
     // ==========================================
-    // 0. WAKE LOCK, HAPTICS, MODE & UTILS
+    // 0. WAKE LOCK, HAPTICS, MODE & NAVIGATION
     // ==========================================
     let wakeLock = null;
     async function requestWakeLock() {
@@ -678,12 +712,13 @@
     }
     function closeToast() { document.getElementById('undo-toast').classList.add('hidden'); }
 
-    // Spectate vs Umpire mode + URL cleanup
+    // Spectate vs Umpire mode + Home view navigation state
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('spectate') === '1') {
         localStorage.setItem('scorebookMode', 'spectate');
     }
     let isSpectateMode = localStorage.getItem('scorebookMode') === 'spectate';
+    let isBrowsingHome = false;
     let sortableInstance = null;
 
     function clearSpectateQueryParam() {
@@ -703,24 +738,70 @@
         applyModeUI();
     }
 
+    function goHomeView() {
+        isBrowsingHome = true;
+        document.getElementById('game-view').classList.add('hidden');
+        document.getElementById('home-view').classList.remove('hidden');
+        updateHomeLiveBanner();
+    }
+
+    function returnToLiveMatch() {
+        if (!state || !state.battingTeamName) return;
+        isBrowsingHome = false;
+        document.getElementById('home-view').classList.add('hidden');
+        document.getElementById('game-view').classList.remove('hidden');
+        renderUI();
+    }
+
+    function updateHomeLiveBanner() {
+        const btn = document.getElementById('home-resume-live-btn');
+        const summary = document.getElementById('home-live-match-summary');
+        if (!btn || !summary) return;
+        if (state && state.battingTeamName) {
+            const ov = `${Math.floor((state.balls||0)/6)}.${(state.balls||0)%6}`;
+            summary.innerText = `${state.battingTeamName}: ${state.score}/${state.wickets} (${ov} Ov) vs ${state.bowlingTeamName}`;
+            btn.classList.remove('hidden');
+        } else {
+            btn.classList.add('hidden');
+        }
+    }
+
     function applyModeUI() {
+        document.body.classList.toggle('spectate-active', isSpectateMode);
+
         const modeBtn = document.getElementById('mode-toggle-btn');
         const banner = document.getElementById('spectate-banner');
         const settingsBtn = document.getElementById('btn-open-settings');
         const bannerBtns = document.getElementById('banner-action-btns');
+        const pitchGrid = document.getElementById('pitch-batters-grid');
+        const teamsBox = document.getElementById('overview-teams-box');
+        const pitchHeader = document.getElementById('pitch-header-bar');
 
         if (isSpectateMode) {
             modeBtn.innerText = "👁️ Spectate";
-            modeBtn.className = "bg-carlson-blue text-carlson-charcoal font-black px-3 py-1.5 rounded-full shadow-3d text-xs uppercase tracking-wider";
+            modeBtn.className = "bg-carlson-blue text-carlson-charcoal font-black px-3 py-1.5 rounded-full shadow-3d text-xs uppercase tracking-wider whitespace-nowrap";
             banner.classList.remove('hidden');
             if (settingsBtn) settingsBtn.classList.add('hidden');
             if (bannerBtns) bannerBtns.classList.add('hidden');
+            // Fix cramped left-side layout when middle swap button is hidden!
+            if (pitchGrid) {
+                pitchGrid.classList.remove('grid-cols-[1fr_auto_1fr]');
+                pitchGrid.classList.add('grid-cols-2');
+            }
+            if (teamsBox) teamsBox.classList.remove('pr-8');
+            if (pitchHeader) pitchHeader.classList.remove('pr-6');
         } else {
             modeBtn.innerText = "🏏 Umpire";
-            modeBtn.className = "bg-carlson-charcoal text-carlson-mustard font-black px-3 py-1.5 rounded-full shadow-3d text-xs uppercase tracking-wider";
+            modeBtn.className = "bg-carlson-charcoal text-carlson-mustard font-black px-3 py-1.5 rounded-full shadow-3d text-xs uppercase tracking-wider whitespace-nowrap";
             banner.classList.add('hidden');
             if (settingsBtn) settingsBtn.classList.remove('hidden');
             if (bannerBtns) bannerBtns.classList.remove('hidden');
+            if (pitchGrid) {
+                pitchGrid.classList.remove('grid-cols-2');
+                pitchGrid.classList.add('grid-cols-[1fr_auto_1fr]');
+            }
+            if (teamsBox) teamsBox.classList.add('pr-8');
+            if (pitchHeader) pitchHeader.classList.add('pr-6');
         }
 
         document.querySelectorAll('.umpire-only').forEach(el => {
@@ -930,11 +1011,9 @@
 
     function renamePlayerAcrossRecords(oldName, newName) {
         const fromLow = oldName.toLowerCase();
-        // 1. Saved Players
         const players = getSavedPlayers().map(p => p.toLowerCase() === fromLow ? newName : p);
         setSavedPlayers(players, true);
 
-        // 2. Match Draft Assignments
         const draft = getMatchDraft();
         if (draft && draft.assignments) {
             const nextAssign = {};
@@ -951,7 +1030,6 @@
             delete setupAssignments[oldName];
         }
 
-        // 3. Archived Matches
         if (archivedMatchesData) {
             const updates = {};
             Object.entries(archivedMatchesData).forEach(([id, m]) => {
@@ -1138,7 +1216,6 @@
         try {
             localStorage.setItem('scorebookState', JSON.stringify(state));
         } catch (err) {
-            // Quota fallback: trim undo history and retry
             if (Array.isArray(state.history) && state.history.length > 10) {
                 state.history = state.history.slice(-10);
                 try { localStorage.setItem('scorebookState', JSON.stringify(state)); } catch (e2) {}
@@ -1170,23 +1247,28 @@
             matchRef.set(fbState).catch(e => console.error("Firebase sync err:", e));
             return;
         }
-        document.getElementById('home-view').classList.add('hidden');
-        document.getElementById('game-view').classList.remove('hidden');
         
         isUpdatingFromFirebase = true;
         const localHistory = state.history || [];
         state = applyStateDefaults(data);
         state.history = localHistory;
         persistLocalStateSafely();
-        
+
+        if (!isBrowsingHome) {
+            document.getElementById('home-view').classList.add('hidden');
+            document.getElementById('game-view').classList.remove('hidden');
+        }
+        updateHomeLiveBanner();
         renderUI();
         isUpdatingFromFirebase = false;
       } else {
         if (!state.battingTeamName || isSpectateMode) {
             state = applyStateDefaults({ battingTeamName: "" });
             localStorage.removeItem('scorebookState');
+            isBrowsingHome = false;
             document.getElementById('game-view').classList.add('hidden');
             document.getElementById('home-view').classList.remove('hidden');
+            updateHomeLiveBanner();
         }
       }
     });
@@ -1202,6 +1284,7 @@
       state.rev = (typeof state.rev === 'number' ? state.rev : 0) + 1;
       state.updatedAt = Date.now();
       persistLocalStateSafely();
+      updateHomeLiveBanner();
       
       if (!isUpdatingFromFirebase) {
         clearTimeout(saveTimeout);
@@ -1267,7 +1350,7 @@
     // 4. PRE-MATCH DRAFT, TEAM ASSIGNMENT & SETUP
     // ==========================================
     let setupBattingChoice = 1;
-    let setupAssignments = {}; // { "Matt L": 1 | 2 }
+    let setupAssignments = {};
     let syncedDraft = null;
 
     draftDbRef.on('value', (snap) => {
@@ -1373,7 +1456,6 @@
             ? allPlayers.filter(p => p.toLowerCase().includes(filterQuery))
             : [...allPlayers];
 
-        // Sort assigned (T1, T2) to top for quick matchday review, then alphabetical
         displayPlayers.sort((a, b) => {
             const aTeam = setupAssignments[a] || 99;
             const bTeam = setupAssignments[b] || 99;
@@ -1454,35 +1536,40 @@
         }
         updateSetupOpenerDropdowns();
     }
+
+    function requestConfirmSetup() {
+        const batNum = setupBattingChoice;
+        const bowlNum = setupBattingChoice === 1 ? 2 : 1;
+        const batSquad = getAssignedTeamPlayers(batNum);
+        const bowlSquad = getAssignedTeamPlayers(bowlNum);
+
+        if (batSquad.length < 2) { customAlert("Please assign at least 2 players to the batting team."); return; }
+        if (bowlSquad.length < 1) { customAlert("Please assign at least 1 player to the bowling team."); return; }
+
+        const b1 = document.getElementById('setup-b1-select').value;
+        const b2 = document.getElementById('setup-b2-select').value;
+        const bw = document.getElementById('setup-bw-select').value;
+
+        if (!b1 || !b2 || !bw) { customAlert("Please select Opening Batter 1, Opening Batter 2, and Opening Bowler."); return; }
+        if (b1 === b2) { customAlert("Opening Batter 1 and Batter 2 must be two different players."); return; }
+
+        if (state && state.battingTeamName) {
+            customConfirm("A live match is currently in progress. Starting a new match will overwrite it without archiving. Continue?", confirmSetup);
+        } else {
+            confirmSetup();
+        }
+    }
     
     function confirmSetup() {
         const batNum = setupBattingChoice;
         const bowlNum = setupBattingChoice === 1 ? 2 : 1;
         const batSquad = getAssignedTeamPlayers(batNum);
         const bowlSquad = getAssignedTeamPlayers(bowlNum);
-
-        if (batSquad.length < 2) {
-            customAlert("Please assign at least 2 players to the batting team.");
-            return;
-        }
-        if (bowlSquad.length < 1) {
-            customAlert("Please assign at least 1 player to the bowling team.");
-            return;
-        }
-
         const b1 = document.getElementById('setup-b1-select').value;
         const b2 = document.getElementById('setup-b2-select').value;
         const bw = document.getElementById('setup-bw-select').value;
 
-        if (!b1 || !b2 || !bw) {
-            customAlert("Please select Opening Batter 1, Opening Batter 2, and Opening Bowler.");
-            return;
-        }
-        if (b1 === b2) {
-            customAlert("Opening Batter 1 and Batter 2 must be two different players.");
-            return;
-        }
-
+        isBrowsingHome = false;
         setUmpireModeActive();
 
         const t1 = document.getElementById('setup-t1').value.trim() || "Team 1";
@@ -1638,7 +1725,7 @@
     }
 
     function promptArchiveGame() {
-        customConfirm("Permanently end this match and return to the home screen?", () => {
+        customConfirm("Permanently end this match and archive the scorecard?", () => {
             const dateStr = new Date().toLocaleString([], {year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit'});
             const fbState = JSON.parse(JSON.stringify(state));
             delete fbState.history;
@@ -1668,8 +1755,10 @@
             });
 
             state = applyStateDefaults({ battingTeamName: "" });
+            isBrowsingHome = false;
             localStorage.removeItem('scorebookState');
             matchRef.remove();
+            updateHomeLiveBanner();
 
             document.getElementById('game-view').classList.add('hidden');
             document.getElementById('home-view').classList.remove('hidden');
@@ -1685,6 +1774,7 @@
 
     function resumeArchive(id) {
         const executeResume = () => {
+            isBrowsingHome = false;
             setUmpireModeActive();
             db.ref('archivedMatches/' + id).once('value').then(snap => {
                 const match = snap.val();
@@ -2051,7 +2141,6 @@
             return;
         }
 
-        // Neither dropdown nor latecomer input provided
         if (avail.length > 0) {
             customAlert("Please select the next batter from the squad dropdown (or type a latecomer).");
             return;
@@ -2060,7 +2149,6 @@
             customAlert("No other batters available to replace a retired batter!");
             return;
         }
-        // Final wicket (All Out) — no replacement batter
         executeWicketWithNextBatter(null);
     }
 
@@ -2071,7 +2159,6 @@
         const isRunOut = type === 'run_out';
         const rebowl = state.settings.rebowlExtras;
         
-        // Capture exact batter object reference BEFORE any run-out odd-run swapLogic()
         const whoOutSelection = document.getElementById('wicket-who-out').value;
         const outBatter = (isRunOut && whoOutSelection === 'nonstriker') ? state.nonStriker : state.striker;
 
@@ -2116,7 +2203,6 @@
                 checkMilestones();
                 state.currentOverHistory.push(`W`);
             }
-            // Crossed on odd completed runs — swap crease positions before replacing dismissed batter's slot
             if (runsCompleted % 2 !== 0) swapLogic();
         } else if (!isRetired) {
             state.balls++; state.striker.balls++; state.bowler.balls++; state.partnership.balls++;
@@ -2147,11 +2233,9 @@
         state.playerStatus[outBatter.name] = isRetired ? 'retired' : 'out';
         state.partnership = { runs: 0, balls: 0 };
 
-        // Build replacement batter (or resume retired batter's exact score, or leave empty if All Out)
         let replacementObj = { name: "", runs: 0, balls: 0, beers: 0, fours: 0, sixes: 0, milestones: [] };
         if (newBatterName) {
             checkAndAddPlayer(newBatterName, 'bat');
-            // Check if this batter previously retired in this innings so they resume their knock
             let prevRetiredIdx = -1;
             for (let i = state.matchLog.length - 1; i >= 0; i--) {
                 const entry = state.matchLog[i];
@@ -2177,7 +2261,6 @@
             state.playerStatus[replacementObj.name] = 'batting';
         }
 
-        // Replace whichever crease slot currently holds outBatter (safe even after odd-run swapLogic!)
         if (state.striker === outBatter) {
             state.striker = replacementObj;
         } else {
@@ -2203,7 +2286,7 @@
         const prevHistory = state.history;
         const previousState = prevHistory.pop();
         state = applyStateDefaults(previousState);
-        state.rev = currentRev; // saveState() will increment rev so Firebase accepts the undo
+        state.rev = currentRev;
         state.history = prevHistory;
         inningsCompleteAlertShown = false;
         saveState(); renderUI(); 
@@ -2397,6 +2480,7 @@
       }
 
       applyModeUI();
+      updateHomeLiveBanner();
     }
 
     function buildInningScorecardHTML(inningName, data) {
@@ -2812,7 +2896,7 @@
         customConfirm("Permanently delete this archived match?", () => db.ref('archivedMatches/' + id).remove());
     }
 
-    // Inline name-edit listeners for teams & active players (propagates to matchLog & bowlerStats)
+    // Inline name-edit listeners for teams & active players
     ['batting-team', 'bowling-team', 'striker-name', 'nonstriker-name', 'bowler-name'].forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
@@ -2876,6 +2960,7 @@
           });
       }
       applyModeUI();
+      updateHomeLiveBanner();
     });
 
   </script>
