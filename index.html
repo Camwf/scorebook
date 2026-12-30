@@ -135,8 +135,9 @@
         <span class="font-black text-carlson-maroon uppercase tracking-wider text-base sm:text-lg truncate">Scorebook</span>
       </button>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="mode-toggle-btn" onclick="toggleMode()" class="bg-carlson-charcoal text-carlson-mustard font-black px-3 py-1.5 rounded-full shadow-3d text-xs uppercase tracking-wider whitespace-nowrap">
-          🏏 Umpire
+        <button id="mode-toggle-btn" onclick="toggleMode()" title="Toggle Umpire / Spectate Mode" aria-label="Toggle Umpire or Spectate Mode" class="bg-white rounded-full p-0.5 shadow-3d flex items-center gap-0.5 text-[11px] font-black uppercase tracking-wider whitespace-nowrap select-none">
+          <span id="mode-opt-umpire" class="px-2 py-1 rounded-full bg-carlson-charcoal text-carlson-mustard flex items-center gap-1 transition-colors">🏏<span>Umpire</span></span>
+          <span id="mode-opt-spectate" class="px-2 py-1 rounded-full text-carlson-gray2 flex items-center gap-1 opacity-60 transition-colors">👁️</span>
         </button>
         <button onclick="shareLiveLink()" title="Share Live Spectate Link" class="bg-white border-2 border-carlson-charcoal rounded-full w-9 h-9 flex items-center justify-center shadow-3d text-base shrink-0">
           🔗
@@ -304,7 +305,7 @@
       <div class="drag-handle absolute top-2 right-2 text-carlson-gray2 p-2 umpire-only">⋮⋮</div>
       <div class="flex justify-between items-center mb-3 pr-6">
         <h3 class="font-black text-carlson-charcoal uppercase tracking-wide border-b-2 border-carlson-charcoal inline-block m-0">Team Rosters</h3>
-        <button onclick="openMidMatchSwapModal()" class="text-xs font-black text-carlson-maroon underline uppercase umpire-only">⇄ Move Card</button>
+        <button onclick="openMidMatchSwapModal()" class="text-xs font-black text-carlson-maroon underline uppercase umpire-only">⇄ Adjust Teams</button>
       </div>
       
       <div class="grid grid-cols-2 gap-3 mb-2">
@@ -342,6 +343,10 @@
         <p><strong>🦆 Duck / Golden:</strong> Out for 0 runs (Golden = first ball faced).</p>
         <p><strong>🏃 Retirements:</strong> Retired batters can return later in the innings and resume their exact score.</p>
         <p><strong>🚪 Locker Room:</strong> Manage saved Teams, Player Cards, and Career Stats all in one hub.</p>
+        <button type="button" onclick="closeModal('modal-rules'); openLockerRoom('teams')" class="mt-1 w-full bg-carlson-blue text-carlson-charcoal font-black py-2.5 px-4 rounded-lg shadow-3d uppercase tracking-wider text-xs flex items-center justify-center gap-1.5">
+          <span>🚪 Open Locker Room</span>
+          <span>→</span>
+        </button>
       </div>
     </div>
   </div>
@@ -351,6 +356,15 @@
     <div class="bg-carlson-beige rounded-xl p-5 w-full max-w-md shadow-3d border-2 border-carlson-charcoal relative flex flex-col max-h-[92vh]">
       <button onclick="closeModal('modal-locker-room')" class="absolute top-3 right-3 text-carlson-gray2 font-black text-xl w-8 h-8 rounded border-2 border-carlson-gray2 flex items-center justify-center bg-white shadow-3d pb-1">X</button>
       <h2 class="font-black text-carlson-maroon text-xl mb-3 uppercase tracking-wide border-b-2 border-carlson-maroon inline-block shrink-0 w-max">🚪 Locker Room</h2>
+
+      <!-- RETURN TO GAME BANNER (VISIBLE WHEN A LIVE MATCH IS ACTIVE) -->
+      <button type="button" id="locker-return-game-btn" onclick="closeModal('modal-locker-room'); returnToLiveMatch()" class="hidden w-full bg-carlson-mustard text-carlson-charcoal px-3.5 py-2.5 rounded-xl shadow-3d mb-3 shrink-0 flex justify-between items-center gap-2 text-left">
+        <div class="min-w-0">
+          <div class="text-[10px] font-black uppercase tracking-wider text-carlson-maroon">🟢 Match in Progress</div>
+          <div id="locker-return-game-summary" class="font-black text-xs truncate">Return to Game</div>
+        </div>
+        <span class="bg-carlson-charcoal text-carlson-mustard font-black px-2.5 py-1 rounded-lg text-[11px] uppercase shrink-0">🏏 Return to Game →</span>
+      </button>
 
       <!-- TABS -->
       <div class="grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-xl border-2 border-carlson-charcoal mb-4 shrink-0">
@@ -420,8 +434,8 @@
     <div class="bg-carlson-beige rounded-xl p-5 w-full max-w-sm shadow-3d border-2 border-carlson-charcoal relative flex flex-col max-h-[85vh] gap-3">
       <button onclick="closeModal('modal-midmatch-swap')" class="absolute top-3 right-3 text-carlson-gray2 font-black text-xl w-8 h-8 rounded border-2 border-carlson-gray2 flex items-center justify-center bg-white shadow-3d pb-1">X</button>
       <div>
-        <h3 class="font-black text-carlson-maroon text-lg uppercase tracking-wide">⇄ Move Unused Player</h3>
-        <p class="text-xs font-bold text-carlson-gray2">Tap a player who hasn't batted or bowled yet this innings to switch their team.</p>
+        <h3 class="font-black text-carlson-maroon text-lg uppercase tracking-wide">⇄ Adjust Teams</h3>
+        <p class="text-xs font-bold text-carlson-gray2">Switch unused players between teams, or tap ✕ to remove early leavers.</p>
       </div>
       <div id="midmatch-swap-list" class="flex flex-col gap-2 overflow-y-auto pr-1"></div>
     </div>
@@ -536,7 +550,7 @@
       <!-- 2. EDIT / MOVE PLAYER CARDS ON THE DAY -->
       <div class="bg-white p-3 rounded-lg border-2 border-carlson-gray2 flex flex-col gap-2">
         <div class="flex justify-between items-center gap-2">
-          <label class="font-black text-xs text-carlson-charcoal uppercase">1. Matchday Lineups (Move Cards)</label>
+          <label class="font-black text-xs text-carlson-charcoal uppercase">1. Matchday Lineups (Adjust Teams)</label>
           <div class="flex items-center gap-2">
             <span id="setup-squad-counts" class="text-xs font-bold text-carlson-maroon">T1: 0 | T2: 0</span>
             <button type="button" onclick="clearSetupAssignments()" class="text-xs font-bold text-carlson-gray2 underline uppercase">Clear</button>
@@ -891,9 +905,15 @@
         const pitchHeader = document.getElementById('pitch-header-bar');
         const awaitingBanner = document.getElementById('awaiting-bowler-banner');
 
+        const optUmp = document.getElementById('mode-opt-umpire');
+        const optSpec = document.getElementById('mode-opt-spectate');
         if (isSpectateMode) {
-            modeBtn.innerText = "👁️ Spectate";
-            modeBtn.className = "bg-carlson-blue text-carlson-charcoal font-black px-3 py-1.5 rounded-full shadow-3d text-xs uppercase tracking-wider whitespace-nowrap";
+            if (optUmp && optSpec) {
+                optUmp.className = "px-2 py-1 rounded-full text-carlson-gray2 flex items-center gap-1 opacity-60 transition-colors";
+                optUmp.innerHTML = "🏏";
+                optSpec.className = "px-2 py-1 rounded-full bg-carlson-blue text-carlson-charcoal flex items-center gap-1 transition-colors";
+                optSpec.innerHTML = "👁️<span>View</span>";
+            }
             banner.classList.remove('hidden');
             if (settingsBtn) settingsBtn.classList.add('hidden');
             if (bannerBtns) bannerBtns.classList.add('hidden');
@@ -905,8 +925,12 @@
             if (pitchHeader) pitchHeader.classList.remove('pr-6');
             closeModal('modal-over');
         } else {
-            modeBtn.innerText = "🏏 Umpire";
-            modeBtn.className = "bg-carlson-charcoal text-carlson-mustard font-black px-3 py-1.5 rounded-full shadow-3d text-xs uppercase tracking-wider whitespace-nowrap";
+            if (optUmp && optSpec) {
+                optUmp.className = "px-2 py-1 rounded-full bg-carlson-charcoal text-carlson-mustard flex items-center gap-1 transition-colors";
+                optUmp.innerHTML = "🏏<span>Umpire</span>";
+                optSpec.className = "px-2 py-1 rounded-full text-carlson-gray2 flex items-center gap-1 opacity-60 transition-colors";
+                optSpec.innerHTML = "👁️";
+            }
             banner.classList.add('hidden');
             if (settingsBtn) settingsBtn.classList.remove('hidden');
             if (bannerBtns) bannerBtns.classList.remove('hidden');
@@ -1042,6 +1066,7 @@
     const matchRef = db.ref('currentMatch');
     const archiveDbRef = db.ref('archivedMatches');
     const playersDbRef = db.ref('savedPlayers');
+    const dismissedPlayersDbRef = db.ref('dismissedPlayers');
     const teamsDbRef = db.ref('savedTeams');
     const draftDbRef = db.ref('draftMatch');
 
@@ -1049,8 +1074,50 @@
     let cachedCareerStats = {};
     let activeLockerTab = 'teams';
     let editingTeamId = null;
+    let playersDbLoaded = false;
+    let dismissedPlayersLoaded = false;
+
+    // --- Dismissed (Explicitly Deleted) Player Cards ---
+    function getDismissedPlayers() {
+        try {
+            const raw = JSON.parse(localStorage.getItem('dismissedPlayers') || '[]');
+            return Array.isArray(raw) ? raw.map(p => String(p).trim().toLowerCase()).filter(Boolean) : [];
+        } catch(e) { return []; }
+    }
+    function setDismissedPlayers(list, syncToFirebase = true) {
+        const clean = Array.from(new Set((list || []).map(p => String(p || '').trim().toLowerCase()).filter(Boolean)));
+        localStorage.setItem('dismissedPlayers', JSON.stringify(clean));
+        if (syncToFirebase && !isSpectateMode) {
+            dismissedPlayersDbRef.set(clean).catch(() => {});
+        }
+        return clean;
+    }
+    function unDismissPlayer(name) {
+        if (!name) return;
+        const low = name.trim().toLowerCase();
+        const cur = getDismissedPlayers();
+        if (cur.includes(low)) {
+            setDismissedPlayers(cur.filter(p => p !== low), true);
+        }
+    }
+
+    dismissedPlayersDbRef.on('value', (snapshot) => {
+        const remote = snapshot.val();
+        const arr = Array.isArray(remote) ? remote : (remote && typeof remote === 'object' ? Object.values(remote) : null);
+        dismissedPlayersLoaded = true;
+        if (arr) {
+            setDismissedPlayers(arr, false);
+        }
+    });
 
     // --- Saved Players ---
+    function isValidRealPlayerName(n) {
+        if (!n || typeof n !== 'string') return false;
+        const t = n.trim();
+        if (!t || /^batter \d+$/i.test(t) || /^bowler \d+$/i.test(t)) return false;
+        return true;
+    }
+
     function getSavedPlayers() {
         try { return JSON.parse(localStorage.getItem('savedPlayers') || '[]'); }
         catch(e) { return []; }
@@ -1059,25 +1126,118 @@
         const deduped = [];
         const seen = new Set();
         (players || []).forEach(p => {
-            if (typeof p !== 'string') return;
+            if (!isValidRealPlayerName(p)) return;
             const trimmed = p.trim();
-            if (!trimmed) return;
             const key = trimmed.toLowerCase();
             if (!seen.has(key)) { seen.add(key); deduped.push(trimmed); }
         });
         deduped.sort((a, b) => a.localeCompare(b));
         localStorage.setItem('savedPlayers', JSON.stringify(deduped));
-        if (syncToFirebase) playersDbRef.set(deduped).catch(err => console.error("Players sync err:", err));
+        if (syncToFirebase && !isSpectateMode && playersDbLoaded) {
+            playersDbRef.set(deduped).catch(err => console.error("Players sync err:", err));
+        }
         return deduped;
+    }
+
+    function extractPlayersFromInningsObj(inn, bucket) {
+        if (!inn) return;
+        (inn.battingRoster || []).forEach(p => { if (isValidRealPlayerName(p)) bucket.push(p.trim()); });
+        (inn.bowlingRoster || []).forEach(p => { if (isValidRealPlayerName(p)) bucket.push(p.trim()); });
+        if (inn.striker && isValidRealPlayerName(inn.striker.name)) bucket.push(inn.striker.name.trim());
+        if (inn.nonStriker && isValidRealPlayerName(inn.nonStriker.name)) bucket.push(inn.nonStriker.name.trim());
+        if (inn.bowler && isValidRealPlayerName(inn.bowler.name)) bucket.push(inn.bowler.name.trim());
+        (inn.matchLog || []).forEach(l => {
+            if (l && isValidRealPlayerName(l.batter)) bucket.push(l.batter.trim());
+            if (l && isValidRealPlayerName(l.bowler)) bucket.push(l.bowler.trim());
+        });
+        if (inn.bowlerStats && typeof inn.bowlerStats === 'object') {
+            Object.keys(inn.bowlerStats).forEach(bw => { if (isValidRealPlayerName(bw)) bucket.push(bw.trim()); });
+        }
+    }
+
+    function extractPlayersFromMatchState(md) {
+        const bucket = [];
+        if (!md) return bucket;
+        getCompletedInningsList(md).forEach(inn => extractPlayersFromInningsObj(inn, bucket));
+        extractPlayersFromInningsObj(md, bucket);
+        return bucket;
+    }
+
+    function syncAllKnownPlayersToCards() {
+        const dismissed = new Set(getDismissedPlayers());
+        const current = getSavedPlayers();
+        const seen = new Set(current.map(p => p.trim().toLowerCase()));
+        const merged = [...current];
+        let addedAny = false;
+
+        const consider = (raw) => {
+            if (!isValidRealPlayerName(raw)) return;
+            const trimmed = raw.trim();
+            const low = trimmed.toLowerCase();
+            if (dismissed.has(low) || seen.has(low)) return;
+            seen.add(low);
+            merged.push(trimmed);
+            addedAny = true;
+        };
+
+        // 1. Saved Teams
+        getSavedTeams().forEach(t => (t.players || []).forEach(consider));
+
+        // 2. Active Live Match
+        if (typeof state !== 'undefined' && state && state.battingTeamName) {
+            extractPlayersFromMatchState(state).forEach(consider);
+        }
+
+        // 3. Past / Archived Matches (Stats)
+        if (archivedMatchesData && typeof archivedMatchesData === 'object') {
+            Object.values(archivedMatchesData).forEach(m => {
+                if (m && m.matchData) extractPlayersFromMatchState(m.matchData).forEach(consider);
+            });
+        }
+
+        if (addedAny) {
+            return setSavedPlayers(merged, playersDbLoaded && !isSpectateMode);
+        }
+        return current;
+    }
+
+    function refreshOpenPlayerPickers() {
+        const lockerModal = document.getElementById('modal-locker-room');
+        if (lockerModal && !lockerModal.classList.contains('hidden')) {
+            if (activeLockerTab === 'players') renderPlayerCards();
+            if (activeLockerTab === 'teams') renderTeamsEditor();
+            if (activeLockerTab === 'stats') renderLeaderboard(document.getElementById('leaderboard-metric').value || 'runs');
+        }
+        const teamRosterModal = document.getElementById('modal-team-roster');
+        if (teamRosterModal && !teamRosterModal.classList.contains('hidden')) {
+            renderTeamRosterEditorCards();
+        }
+        const setupModal = document.getElementById('modal-setup');
+        if (setupModal && !setupModal.classList.contains('hidden')) {
+            renderSetupPlayerAssignments();
+        }
     }
 
     playersDbRef.on('value', (snapshot) => {
         const remote = snapshot.val();
-        if (Array.isArray(remote)) setSavedPlayers(remote, false);
-        else {
-            const local = getSavedPlayers();
-            if (local.length > 0) playersDbRef.set(local).catch(() => {});
+        const remoteArr = Array.isArray(remote) ? remote : (remote && typeof remote === 'object' ? Object.values(remote) : null);
+        const localBefore = getSavedPlayers();
+        playersDbLoaded = true;
+
+        if (remoteArr) {
+            // Merge remote + any local unsynced cards (minus explicitly dismissed cards)
+            const dismissed = new Set(getDismissedPlayers());
+            const combined = [...remoteArr, ...localBefore.filter(p => !dismissed.has(p.trim().toLowerCase()))];
+            const prevJson = JSON.stringify([...remoteArr].filter(isValidRealPlayerName).map(p => p.trim()).sort((a,b) => a.localeCompare(b)));
+            const saved = setSavedPlayers(combined, false);
+            if (!isSpectateMode && JSON.stringify(saved) !== prevJson) {
+                playersDbRef.set(saved).catch(() => {});
+            }
+        } else if (!isSpectateMode && localBefore.length > 0) {
+            playersDbRef.set(localBefore).catch(() => {});
         }
+        syncAllKnownPlayersToCards();
+        refreshOpenPlayerPickers();
     });
 
     // --- Saved Teams ---
@@ -1087,12 +1247,14 @@
         if (Array.isArray(raw)) {
             raw.forEach((t, idx) => {
                 if (!t || !t.name) return;
-                list.push({ id: t.id || ('t_' + idx), name: t.name.trim(), players: Array.isArray(t.players) ? t.players : [] });
+                const playersArr = Array.isArray(t.players) ? t.players : (t.players && typeof t.players === 'object' ? Object.values(t.players) : []);
+                list.push({ id: t.id || ('t_' + idx), name: t.name.trim(), players: playersArr });
             });
         } else if (typeof raw === 'object') {
             Object.entries(raw).forEach(([k, t]) => {
                 if (!t || !t.name) return;
-                list.push({ id: t.id || k, name: t.name.trim(), players: Array.isArray(t.players) ? t.players : [] });
+                const playersArr = Array.isArray(t.players) ? t.players : (t.players && typeof t.players === 'object' ? Object.values(t.players) : []);
+                list.push({ id: t.id || k, name: t.name.trim(), players: playersArr });
             });
         }
         return list;
@@ -1107,7 +1269,7 @@
         const clean = normalizeSavedTeams(teamsArr);
         clean.sort((a, b) => a.name.localeCompare(b.name));
         localStorage.setItem('savedTeams', JSON.stringify(clean));
-        if (syncToFirebase) teamsDbRef.set(clean).catch(err => console.error("Teams sync err:", err));
+        if (syncToFirebase && !isSpectateMode) teamsDbRef.set(clean).catch(err => console.error("Teams sync err:", err));
         return clean;
     }
 
@@ -1116,17 +1278,32 @@
         if (remote) {
             const norm = normalizeSavedTeams(remote);
             setSavedTeams(norm, false);
-            // Ensure any players inside saved teams also have Player Cards
-            norm.forEach(t => (t.players || []).forEach(p => addSavedPlayerSilent(p)));
-        } else {
+            syncAllKnownPlayersToCards();
+            refreshOpenPlayerPickers();
+        } else if (!isSpectateMode) {
             const local = getSavedTeams();
             if (local.length > 0) teamsDbRef.set(local).catch(() => {});
         }
     });
 
     // --- Locker Room Navigation ---
+    function updateLockerReturnBanner() {
+        const btn = document.getElementById('locker-return-game-btn');
+        const sum = document.getElementById('locker-return-game-summary');
+        if (!btn || !sum) return;
+        if (state && state.battingTeamName) {
+            const ov = `${Math.floor((state.balls||0)/6)}.${(state.balls||0)%6}`;
+            sum.innerText = `${state.battingTeamName}: ${state.score}/${state.wickets} (${ov} Ov) vs ${state.bowlingTeamName}`;
+            btn.classList.remove('hidden');
+        } else {
+            btn.classList.add('hidden');
+        }
+    }
+
     function openLockerRoom(defaultTab = 'teams') {
+        syncAllKnownPlayersToCards();
         computeCareerStats();
+        updateLockerReturnBanner();
         switchLockerTab(defaultTab);
         openModal('modal-locker-room');
     }
@@ -1236,6 +1413,8 @@
     }
 
     function renderTeamRosterEditorCards() {
+        syncAllKnownPlayersToCards();
+        const stats = computeCareerStats();
         const teams = getSavedTeams();
         const team = teams.find(t => t.id === editingTeamId);
         if (!team) return;
@@ -1246,21 +1425,29 @@
             listEl.innerHTML = `<p class="text-xs italic text-carlson-gray2 bg-white p-3 rounded border border-carlson-gray2">No player cards yet. Type a name above to create and add one.</p>`;
             return;
         }
+        const teamNameLow = (team.name || '').trim().toLowerCase();
+        const playedForThisTeam = (pName) => {
+            const st = stats[pName.toLowerCase()];
+            if (!st || !st.teams) return false;
+            return Array.from(st.teams).some(t => t.trim().toLowerCase() === teamNameLow);
+        };
         const inSet = new Set((team.players || []).map(p => p.toLowerCase()));
         const sorted = [...allPlayers].sort((a, b) => {
-            const aIn = inSet.has(a.toLowerCase()) ? 0 : 1;
-            const bIn = inSet.has(b.toLowerCase()) ? 0 : 1;
+            const aIn = inSet.has(a.toLowerCase()) ? 0 : (playedForThisTeam(a) ? 1 : 2);
+            const bIn = inSet.has(b.toLowerCase()) ? 0 : (playedForThisTeam(b) ? 1 : 2);
             if (aIn !== bIn) return aIn - bIn;
             return a.localeCompare(b);
         });
         listEl.innerHTML = sorted.map(p => {
             const isIn = inSet.has(p.toLowerCase());
+            const playedHere = !isIn && playedForThisTeam(p);
             const btnCls = isIn
                 ? 'bg-carlson-charcoal text-carlson-mustard border-carlson-charcoal'
                 : 'bg-white text-carlson-charcoal border-carlson-gray2';
+            const badge = playedHere ? `<span class="text-[10px] font-bold text-carlson-maroon block">🏏 Played for ${escapeHtml(team.name)}</span>` : '';
             return `
-                <button type="button" class="toggle-team-member-btn w-full flex justify-between items-center px-3 py-2 rounded-lg border-2 font-bold text-sm ${btnCls}" data-player="${escapeHtml(p)}">
-                    <span class="truncate">${escapeHtml(p)}</span>
+                <button type="button" class="toggle-team-member-btn w-full flex justify-between items-center px-3 py-2 rounded-lg border-2 font-bold text-sm text-left ${btnCls}" data-player="${escapeHtml(p)}">
+                    <span class="truncate pr-2">${escapeHtml(p)}${badge}</span>
                     <span class="text-xs font-black uppercase shrink-0">${isIn ? '✓ In Squad' : '+ Add'}</span>
                 </button>
             `;
@@ -1311,9 +1498,9 @@
     }
 
     function addSavedPlayerSilent(name) {
-        if (!name || typeof name !== 'string') return;
+        if (!isValidRealPlayerName(name)) return;
         name = name.trim();
-        if (!name || /^Batter \d+$/.test(name) || /^Bowler \d+$/.test(name)) return;
+        unDismissPlayer(name);
         let players = getSavedPlayers();
         if (!players.find(p => p.toLowerCase() === name.toLowerCase())) {
             players.push(name);
@@ -1364,8 +1551,14 @@
 
     function renamePlayerAcrossRecords(oldName, newName) {
         const fromLow = oldName.toLowerCase();
-        const players = getSavedPlayers().map(p => p.toLowerCase() === fromLow ? newName : p);
-        setSavedPlayers(players, true);
+        unDismissPlayer(newName);
+        if (fromLow !== newName.trim().toLowerCase()) {
+            const curDis = getDismissedPlayers();
+            if (!curDis.includes(fromLow)) setDismissedPlayers([...curDis, fromLow], true);
+        }
+        const basePlayers = getSavedPlayers().map(p => p.toLowerCase() === fromLow ? newName : p);
+        if (!basePlayers.some(p => p.toLowerCase() === newName.trim().toLowerCase())) basePlayers.push(newName.trim());
+        setSavedPlayers(basePlayers, true);
 
         // Update Saved Teams
         const teams = getSavedTeams();
@@ -1454,7 +1647,8 @@
 
     function deleteSavedPlayer(name) {
         customConfirm(`Remove "${escapeHtml(name)}" from Player Cards & Saved Teams? (Past match records are kept.)`, () => {
-            const low = name.toLowerCase();
+            const low = name.trim().toLowerCase();
+            setDismissedPlayers([...getDismissedPlayers(), low], true);
             setSavedPlayers(getSavedPlayers().filter(p => p.toLowerCase() !== low), true);
             const teams = getSavedTeams();
             teams.forEach(t => { t.players = (t.players || []).filter(p => p.toLowerCase() !== low); });
@@ -1473,6 +1667,7 @@
     }
 
     function renderPlayerCards() {
+        syncAllKnownPlayersToCards();
         const players = getSavedPlayers();
         const stats = computeCareerStats();
         const listEl = document.getElementById('player-cards-list');
@@ -1616,6 +1811,7 @@
         const remoteRev = typeof data.rev === 'number' ? data.rev : 0;
         const localRev = typeof state.rev === 'number' ? state.rev : 0;
         if (!isSpectateMode && state.battingTeamName && localRev > remoteRev) {
+            extractPlayersFromMatchState(state).forEach(p => addSavedPlayerSilent(p));
             const fbState = JSON.parse(JSON.stringify(state));
             delete fbState.history;
             matchRef.set(fbState).catch(e => console.error("Firebase sync err:", e));
@@ -1652,7 +1848,9 @@
 
     archiveDbRef.on('value', (snapshot) => { 
         archivedMatchesData = snapshot.val();
-        renderArchives(archivedMatchesData); 
+        syncAllKnownPlayersToCards();
+        renderArchives(archivedMatchesData);
+        refreshOpenPlayerPickers();
     });
 
     let saveTimeout;
@@ -1818,6 +2016,7 @@
     }
 
     function openSetupModal() {
+        syncAllKnownPlayersToCards();
         document.getElementById('setup-new-player-input').value = "";
         populateSetupTeamPresets();
         const draft = getMatchDraft();
